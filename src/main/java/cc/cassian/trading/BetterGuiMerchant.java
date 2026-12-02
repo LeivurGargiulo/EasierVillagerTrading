@@ -38,18 +38,17 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     @Override
     public void trade(int tradeIndex) {
         
-        boolean shiftSwapped = VillagerTrading.CONFIG.swapshift;
-
         MerchantOffers trades=menu.getOffers();
         MerchantOffer recipe = trades.get(tradeIndex);
         int safeguard = 0;
+        // Trade until it is no longer possible; holding Shift trades only once.
         while (!recipe.isOutOfStock()
         && minecraft.player.containerMenu.getCarried().isEmpty()
         &&  inputSlotsAreEmpty()
         &&  hasEnoughItemsInInventory(recipe)
         &&  canReceiveOutput(recipe.getResult())) {
             transact(recipe);
-            if (Minecraft.getInstance().hasShiftDown() == shiftSwapped || ++safeguard > 50) {
+            if (Minecraft.getInstance().hasShiftDown() || ++safeguard > 2000) {
                 break;
             }
         }

@@ -6,7 +6,7 @@
 
 </center><br>
 
-This mod allows for trading with Villagers with just one click. It's great for quickly trading entire double chests of crops to farmers, or Paper to librarians. 
+This mod allows for trading with Villagers with just one click: right click a trade to repeat it until you run out of items, stock or inventory space (hold Shift to trade only once, Ctrl to disable). Left click works like vanilla and only selects the trade. It's great for quickly trading entire double chests of crops to farmers, or Paper to librarians. 
 
 Villager Trading Plus works clientside, and does not need to be installed on the server.
 
