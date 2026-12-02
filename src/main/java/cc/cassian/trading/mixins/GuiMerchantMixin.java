@@ -21,7 +21,11 @@ public abstract class GuiMerchantMixin {
 			MerchantMenu container = MenuType.MERCHANT.create(any, client.player.getInventory());
             BetterGuiMerchant screen = new BetterGuiMerchant(container, client.player.getInventory(), component);
             client.player.containerMenu = container;
-            client.setScreen(screen);
+            //? if >=26.3 {
+            client.setScreenAndShow(screen);
+            //?} else {
+            /*client.setScreen(screen);
+            *///?}
             ci.cancel();
         }
     }
