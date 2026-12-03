@@ -10,5 +10,6 @@ package cc.cassian.trading;
  * @author gbl
  */
 public interface AutoTrade {
-    void trade(int tradeIndex);
+    /** @return false if no further trade of this offer is possible (out of stock, no items, no room). */
+    boolean trade(int tradeIndex);
 }
