@@ -14,5 +14,9 @@ public interface AutoTrade {
         STOP
     }
 
-    Result trade(int tradeIndex);
+    /**
+     * @param batch false: do one trade. true: keep trading as long as the (client side) state allows,
+     *              i.e. whole stacks per call, like the old Shift retry.
+     */
+    Result trade(int tradeIndex, boolean batch);
 }

@@ -36,7 +36,7 @@ final class ClothConfigScreen {
                 .setDefaultValue(true)
                 .setSaveConsumer(v -> config.tradeOnRightClick = v).build());
         general.addEntry(entries.startBooleanToggle(label("holdToRepeat"), config.holdToRepeat)
-                .setDefaultValue(true)
+                .setDefaultValue(false)
                 .setSaveConsumer(v -> config.holdToRepeat = v).build());
         general.addEntry(entries.startIntSlider(label("repeatDelayTicks"), config.repeatDelayTicks, 0, 40)
                 .setDefaultValue(6)

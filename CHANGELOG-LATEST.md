@@ -6,7 +6,7 @@
 - Configs: `tradeOnLeftClick`, `tradeOnRightClick`, `holdToRepeat`, `showRetryButton`, `retryDelayTicks`, `retryOutOfStockTimeoutTicks`, `dropKeyDropsResult`.
 
 ### Changed
-- A click now trades once. Hold the button to repeat, or use Retry.
+- A click trades once. Retry trades whole batches per attempt. Hold-to-repeat is optional and off by default.
 - Shift + right click retry was replaced by the Retry button.
 - Fabric builds for 26.x now target Java 25.
 

@@ -38,6 +38,8 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
 
     /** True only while a click is being forwarded to the trade button / the selected offer is being traded. */
     private boolean vtp$rightClickTrade = false;
+    /** True while the Retry button drives the trade: it trades whole batches per attempt. */
+    private boolean vtp$batchTrade = false;
 
     /** Trade button currently held with a mouse button, and ticks since the last (re)trade. */
     private Button vtp$heldButton = null;
@@ -83,7 +85,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         this.slotClicked(null, 0, 0, QUICK_MOVE);
         this.slotClicked(null, 1, 0, QUICK_MOVE);
 
-        vtp$lastResult = ((AutoTrade)this).trade(shopItem);
+        vtp$lastResult = ((AutoTrade)this).trade(shopItem, vtp$batchTrade);
     }
 
     @Inject(method="mouseClicked", at=@At("HEAD"), cancellable=true)
@@ -124,10 +126,12 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     private AutoTrade.Result vtp$tradeSelected() {
         vtp$lastResult = AutoTrade.Result.TRADED;
         vtp$rightClickTrade = true;
+        vtp$batchTrade = true;
         try {
             this.postButtonClick();
         } finally {
             vtp$rightClickTrade = false;
+            vtp$batchTrade = false;
         }
         return vtp$lastResult;
     }
@@ -140,8 +144,13 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         super.removed();
     }
 
-    private boolean vtp$mouseDown(Minecraft mc, int mouseButton) {
-        return mouseButton == InputConstants.MOUSE_BUTTON_LEFT ? mc.mouseHandler.isLeftPressed() : mc.mouseHandler.isRightPressed();
+    /** Releasing the mouse button that started a held trade stops the repeat. */
+    @Override
+    public boolean mouseReleased(MouseButtonEvent event) {
+        if (event.button() == vtp$heldMouseButton) {
+            vtp$heldButton = null;
+        }
+        return super.mouseReleased(event);
     }
 
     /** Retry button + holding a mouse button on a trade repeats it (config: retryDelayTicks / repeatDelayTicks). */
@@ -165,7 +174,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         if (vtp$heldButton == null) {
             return;
         }
-        if (!VillagerTrading.CONFIG.holdToRepeat || !vtp$mouseDown(mc, vtp$heldMouseButton)
+        if (!VillagerTrading.CONFIG.holdToRepeat
                 || !VillagerTrading.CONFIG.enabled || mc.hasControlDown()
                 || !vtp$heldButton.active || !vtp$heldButton.visible || !vtp$heldButton.isHovered()) {
             vtp$heldButton = null;

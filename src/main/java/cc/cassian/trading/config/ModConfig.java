@@ -15,8 +15,8 @@ public class ModConfig extends WrappedConfig {
     @Comment("Right clicking a trade selects it and trades.")
     public boolean tradeOnRightClick = true;
 
-    @Comment("Holding the mouse button on a trade repeats it.")
-    public boolean holdToRepeat = true;
+    @Comment("Holding the mouse button on a trade repeats it (one trade per repeat).")
+    public boolean holdToRepeat = false;
 
     @Comment("How often a held trade repeats, in ticks (0-40, 20 ticks = 1 second).")
     @Comment("0 repeats every tick.")
