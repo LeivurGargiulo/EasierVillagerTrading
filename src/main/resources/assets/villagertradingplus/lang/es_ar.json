@@ -16,5 +16,7 @@
   "villagertradingplus.config.dropKeyDropsResult.tooltip": "Mantené la tecla de tirar mientras tradeás para tirar el item al suelo.",
   "villagertradingplus.config.shiftClickTradesStack": "Shift + click tradea un stack",
   "villagertradingplus.config.shiftClickTradesStack.tooltip": "Mantené Shift al clickear un trade para comprar un stack entero del item resultado.",
-  "villagertradingplus.config.repeatDelayTicks.tooltip": "Demora entre repeticiones, al mantener un trade y en el botón Retry. 0 = cada tick."
+  "villagertradingplus.config.repeatDelayTicks.tooltip": "Demora entre repeticiones una vez que empezó a repetir, y en el botón Retry. 0 = cada tick.",
+  "villagertradingplus.config.holdStartDelayTicks": "Demora para empezar a repetir (ticks)",
+  "villagertradingplus.config.holdStartDelayTicks.tooltip": "Cuánto tenés que mantener apretado un trade antes de que empiece a repetir. 0 = enseguida."
 }

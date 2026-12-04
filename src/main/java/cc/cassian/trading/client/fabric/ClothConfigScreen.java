@@ -38,6 +38,10 @@ final class ClothConfigScreen {
         general.addEntry(entries.startBooleanToggle(label("holdToRepeat"), config.holdToRepeat)
                 .setDefaultValue(false)
                 .setSaveConsumer(v -> config.holdToRepeat = v).build());
+        general.addEntry(entries.startIntSlider(label("holdStartDelayTicks"), config.holdStartDelayTicks, 0, 40)
+                .setDefaultValue(10)
+                .setTooltip(label("holdStartDelayTicks.tooltip"))
+                .setSaveConsumer(v -> config.holdStartDelayTicks = v).build());
         general.addEntry(entries.startIntSlider(label("repeatDelayTicks"), config.repeatDelayTicks, 0, 40)
                 .setDefaultValue(6)
                 .setTooltip(label("repeatDelayTicks.tooltip"))

@@ -6,7 +6,7 @@
 
 </center><br>
 
-This mod allows for trading with Villagers with just one click: click a trade (left or right button, each can be turned off in the config) to select it and trade it once. Optionally (`holdToRepeat`, off by default) holding the button repeats it every `repeatDelayTicks` (0-40, default 6). It's great for quickly trading entire double chests of crops to farmers, or Paper to librarians.
+This mod allows for trading with Villagers with just one click: click a trade (left or right button, each can be turned off in the config) to select it and trade it once. Optionally (`holdToRepeat`, off by default) holding the button for `holdStartDelayTicks` (0-40, default 10) starts repeating it, then it repeats every `repeatDelayTicks` (0-40, default 6). It's great for quickly trading entire double chests of crops to farmers, or Paper to librarians.
 
 - **Shift + click:** trades a whole stack of the result item (`shiftClickTradesStack`).
 - **Retry button:** the button under the trading screen trades the selected offer in whole batches (stacks) every `repeatDelayTicks` (the same speed setting as holding a trade) until nothing more can be traded (not enough items, no room). An out-of-stock offer does not stop it, so it waits for the villager to restock, and gives up after `retryOutOfStockTimeoutTicks` (default 600, 0 = never). Leaving the screen or selecting another offer cancels it.

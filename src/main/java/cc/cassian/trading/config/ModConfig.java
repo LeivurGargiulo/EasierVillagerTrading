@@ -18,6 +18,9 @@ public class ModConfig extends WrappedConfig {
     @Comment("Holding the mouse button on a trade repeats it (one trade per repeat).")
     public boolean holdToRepeat = false;
 
+    @Comment("How long you must hold the mouse button on a trade before it starts repeating, in ticks (0-40).")
+    public int holdStartDelayTicks = 10;
+
     @Comment("How often a held trade and the Retry button repeat, in ticks (0-40, 20 ticks = 1 second).")
     @Comment("0 repeats every tick.")
     public int repeatDelayTicks = 6;

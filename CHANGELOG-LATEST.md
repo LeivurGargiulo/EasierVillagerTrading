@@ -6,6 +6,7 @@
 - Configs: `tradeOnLeftClick`, `tradeOnRightClick`, `holdToRepeat`, `showRetryButton`, `retryOutOfStockTimeoutTicks`, `dropKeyDropsResult`.
 
 - Shift + click on a trade buys a whole stack (`shiftClickTradesStack`).
+- `holdStartDelayTicks`: how long to hold before repeating starts, separate from the repeat speed.
 - Retry uses the same speed setting as hold-to-repeat (`repeatDelayTicks`).
 
 ### Changed

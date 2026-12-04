@@ -46,6 +46,8 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     private MouseButtonEvent vtp$heldEvent = null;
     private int vtp$heldMouseButton = 0;
     private int vtp$heldTicks = 0;
+    /** True once the hold-start delay has passed and the trade is repeating. */
+    private boolean vtp$holdStarted = false;
 
     /** Retry button: keeps trading the selected offer until nothing more can be traded. */
     private final RetryState vtp$retry = new RetryState();
@@ -106,6 +108,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
                 vtp$heldEvent = event;
                 vtp$heldMouseButton = mouseButton;
                 vtp$heldTicks = 0;
+                vtp$holdStarted = false;
                 cir.setReturnValue(true);
                 return;
             }
@@ -185,9 +188,13 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             vtp$heldButton = null;
             return;
         }
-        int delay = Math.max(0, Math.min(40, VillagerTrading.CONFIG.repeatDelayTicks));
-        if (++vtp$heldTicks >= Math.max(1, delay)) {
+        // First wait holdStartDelayTicks, then repeat every repeatDelayTicks.
+        int interval = vtp$holdStarted
+                ? Math.max(1, Math.min(40, VillagerTrading.CONFIG.repeatDelayTicks))
+                : Math.max(1, Math.min(40, VillagerTrading.CONFIG.holdStartDelayTicks));
+        if (++vtp$heldTicks >= interval) {
             vtp$heldTicks = 0;
+            vtp$holdStarted = true;
             vtp$press(vtp$heldButton, vtp$heldEvent);
         }
     }
