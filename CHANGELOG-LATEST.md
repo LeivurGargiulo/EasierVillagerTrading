@@ -5,6 +5,9 @@
 - Hold the drop key while trading to drop the traded item on the ground.
 - Configs: `tradeOnLeftClick`, `tradeOnRightClick`, `holdToRepeat`, `showRetryButton`, `retryDelayTicks`, `retryOutOfStockTimeoutTicks`, `dropKeyDropsResult`.
 
+- Shift + click on a trade buys a whole stack (`shiftClickTradesStack`).
+- `retryAttemptsPerTick` (1-10, default 3) to make Retry faster, in the settings screen.
+
 ### Changed
 - A click trades once. Retry trades whole batches per attempt. Hold-to-repeat is optional and off by default.
 - Shift + right click retry was replaced by the Retry button.

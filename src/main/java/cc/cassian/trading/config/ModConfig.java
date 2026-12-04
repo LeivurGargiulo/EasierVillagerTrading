@@ -22,12 +22,18 @@ public class ModConfig extends WrappedConfig {
     @Comment("0 repeats every tick.")
     public int repeatDelayTicks = 6;
 
+    @Comment("Shift + click on a trade buys a whole stack of the result item.")
+    public boolean shiftClickTradesStack = true;
+
     @Comment("Show the Retry button under the trading screen.")
     @Comment("Retry keeps trading the selected offer until nothing more can be traded, or you leave the screen.")
     public boolean showRetryButton = true;
 
     @Comment("How often Retry trades, in ticks (1-20).")
     public int retryDelayTicks = 1;
+
+    @Comment("How many times Retry attempts a batch per tick (1-10). Higher is faster, if the server keeps up.")
+    public int retryAttemptsPerTick = 3;
 
     @Comment("Retry keeps waiting while an offer is out of stock (the villager may restock).")
     @Comment("It gives up after this many ticks of waiting (20 ticks = 1 second). 0 = never give up.")

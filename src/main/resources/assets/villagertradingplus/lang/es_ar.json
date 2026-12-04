@@ -14,5 +14,9 @@
   "villagertradingplus.config.retryOutOfStockTimeoutTicks": "Timeout de reintento sin stock (ticks)",
   "villagertradingplus.config.retryOutOfStockTimeoutTicks.tooltip": "El reintento sigue esperando mientras la oferta no tenga stock. 0 = nunca se rinde.",
   "villagertradingplus.config.dropKeyDropsResult": "La tecla de tirar tira el resultado",
-  "villagertradingplus.config.dropKeyDropsResult.tooltip": "Mantené la tecla de tirar mientras tradeás para tirar el item al suelo."
+  "villagertradingplus.config.dropKeyDropsResult.tooltip": "Mantené la tecla de tirar mientras tradeás para tirar el item al suelo.",
+  "villagertradingplus.config.shiftClickTradesStack": "Shift + click tradea un stack",
+  "villagertradingplus.config.shiftClickTradesStack.tooltip": "Mantené Shift al clickear un trade para comprar un stack entero del item resultado.",
+  "villagertradingplus.config.retryAttemptsPerTick": "Velocidad de Retry (intentos por tick)",
+  "villagertradingplus.config.retryAttemptsPerTick.tooltip": "Cuántas veces Retry intenta un batch por tick. Más es más rápido, mientras el servidor aguante."
 }

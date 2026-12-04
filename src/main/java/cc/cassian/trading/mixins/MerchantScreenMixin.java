@@ -38,8 +38,8 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
 
     /** True only while a click is being forwarded to the trade button / the selected offer is being traded. */
     private boolean vtp$rightClickTrade = false;
-    /** True while the Retry button drives the trade: it trades whole batches per attempt. */
-    private boolean vtp$batchTrade = false;
+    /** How many trades the current press may do (AutoTrade.ONE / STACK / ALL). */
+    private int vtp$tradeLimit = AutoTrade.ONE;
 
     /** Trade button currently held with a mouse button, and ticks since the last (re)trade. */
     private Button vtp$heldButton = null;
@@ -85,7 +85,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         this.slotClicked(null, 0, 0, QUICK_MOVE);
         this.slotClicked(null, 1, 0, QUICK_MOVE);
 
-        vtp$lastResult = ((AutoTrade)this).trade(shopItem, vtp$batchTrade);
+        vtp$lastResult = ((AutoTrade)this).trade(shopItem, vtp$tradeLimit);
     }
 
     @Inject(method="mouseClicked", at=@At("HEAD"), cancellable=true)
@@ -113,12 +113,16 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     }
 
     private void vtp$press(Button button, MouseButtonEvent event) {
-        button.playDownSound(Minecraft.getInstance().getSoundManager());
+        Minecraft mc = Minecraft.getInstance();
+        button.playDownSound(mc.getSoundManager());
         vtp$rightClickTrade = true;
+        // Shift + click trades a whole stack of the result.
+        vtp$tradeLimit = VillagerTrading.CONFIG.shiftClickTradesStack && mc.hasShiftDown() ? AutoTrade.STACK : AutoTrade.ONE;
         try {
             button.onPress(event);
         } finally {
             vtp$rightClickTrade = false;
+            vtp$tradeLimit = AutoTrade.ONE;
         }
     }
 
@@ -126,12 +130,12 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     private AutoTrade.Result vtp$tradeSelected() {
         vtp$lastResult = AutoTrade.Result.TRADED;
         vtp$rightClickTrade = true;
-        vtp$batchTrade = true;
+        vtp$tradeLimit = AutoTrade.ALL;
         try {
             this.postButtonClick();
         } finally {
             vtp$rightClickTrade = false;
-            vtp$batchTrade = false;
+            vtp$tradeLimit = AutoTrade.ONE;
         }
         return vtp$lastResult;
     }
@@ -164,7 +168,14 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             } else {
                 int delay = Math.max(1, Math.min(20, VillagerTrading.CONFIG.retryDelayTicks));
                 if (vtp$retry.shouldTrade(shopItem, delay)) {
-                    vtp$retry.report(vtp$tradeSelected(), VillagerTrading.CONFIG.retryOutOfStockTimeoutTicks);
+                    int attempts = Math.max(1, Math.min(10, VillagerTrading.CONFIG.retryAttemptsPerTick));
+                    for (int i = 0; i < attempts && vtp$retry.isActive(); i++) {
+                        AutoTrade.Result result = vtp$tradeSelected();
+                        vtp$retry.report(result, VillagerTrading.CONFIG.retryOutOfStockTimeoutTicks);
+                        if (result != AutoTrade.Result.TRADED) {
+                            break;
+                        }
+                    }
                 }
             }
         }

@@ -14,9 +14,18 @@ public interface AutoTrade {
         STOP
     }
 
-    /**
-     * @param batch false: do one trade. true: keep trading as long as the (client side) state allows,
-     *              i.e. whole stacks per call, like the old Shift retry.
-     */
-    Result trade(int tradeIndex, boolean batch);
+    /** Do a single trade. */
+    int ONE = 1;
+    /** Trade until one stack of the result item has been bought. */
+    int STACK = -1;
+    /** Trade as often as the (client side) state allows. */
+    int ALL = Integer.MAX_VALUE;
+
+    /** How many trades it takes to get one full stack of a result item. */
+    static int tradesForStack(int maxStackSize, int resultCount) {
+        return Math.max(1, (maxStackSize + Math.max(1, resultCount) - 1) / Math.max(1, resultCount));
+    }
+
+    /** @param limit {@link #ONE}, {@link #STACK}, {@link #ALL} or an exact number of trades. */
+    Result trade(int tradeIndex, int limit);
 }
