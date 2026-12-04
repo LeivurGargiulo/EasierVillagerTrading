@@ -8,6 +8,7 @@ package cc.cassian.trading.mixins;
 import cc.cassian.trading.AutoTrade;
 import cc.cassian.trading.RetryState;
 import cc.cassian.trading.VillagerTrading;
+import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.events.GuiEventListener;
@@ -89,8 +90,9 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     public void tradeOnClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
         // Left or right click on a trade button selects it and trades (each configurable).
         int mouseButton = event.button();
-        boolean allowed = mouseButton == 0 ? VillagerTrading.CONFIG.tradeOnLeftClick
-                : mouseButton == 1 && VillagerTrading.CONFIG.tradeOnRightClick;
+        // Button numbers differ between versions (left is 0 before 26.2 and 1 after), so use the constants.
+        boolean allowed = mouseButton == InputConstants.MOUSE_BUTTON_LEFT ? VillagerTrading.CONFIG.tradeOnLeftClick
+                : mouseButton == InputConstants.MOUSE_BUTTON_RIGHT && VillagerTrading.CONFIG.tradeOnRightClick;
         if (!allowed || !VillagerTrading.CONFIG.enabled || Minecraft.getInstance().hasControlDown()) {
             return;
         }
@@ -139,7 +141,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     }
 
     private boolean vtp$mouseDown(Minecraft mc, int mouseButton) {
-        return mouseButton == 0 ? mc.mouseHandler.isLeftPressed() : mc.mouseHandler.isRightPressed();
+        return mouseButton == InputConstants.MOUSE_BUTTON_LEFT ? mc.mouseHandler.isLeftPressed() : mc.mouseHandler.isRightPressed();
     }
 
     /** Retry button + holding a mouse button on a trade repeats it (config: retryDelayTicks / repeatDelayTicks). */

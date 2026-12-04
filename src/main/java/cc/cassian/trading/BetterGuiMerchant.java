@@ -69,19 +69,20 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     public Result trade(int tradeIndex) {
         
         MerchantOffers trades=menu.getOffers();
+        if (trades == null || tradeIndex < 0 || tradeIndex >= trades.size()) {
+            // No offers (yet), or a stale selection: nothing to trade.
+            return Result.STOP;
+        }
         MerchantOffer recipe = trades.get(tradeIndex);
         boolean dropping = dropping();
-        int safeguard = 0;
-        // Trade as many times as the current (possibly not yet server-synced) state allows.
-        while (!recipe.isOutOfStock()
+        // One trade per call. Repeating is up to hold-to-repeat or the Retry button.
+        // If the previous trade is still in the input slots (server not synced yet), skip this call.
+        if (!recipe.isOutOfStock()
         && minecraft.player.containerMenu.getCarried().isEmpty()
         &&  inputSlotsAreEmpty()
         &&  hasEnoughItemsInInventory(recipe)
         &&  (dropping || canReceiveOutput(recipe.getResult()))) {
             transact(recipe, dropping);
-            if (++safeguard > 2000) {
-                break;
-            }
         }
         // Definitive stop conditions only; busy input slots just mean "wait for the server and retry".
         if (!hasEnoughItemsInInventory(recipe) || (!dropping && !canReceiveOutput(recipe.getResult()))) {

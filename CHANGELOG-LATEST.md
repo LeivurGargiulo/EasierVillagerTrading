@@ -6,5 +6,10 @@
 - Configs: `tradeOnLeftClick`, `tradeOnRightClick`, `holdToRepeat`, `showRetryButton`, `retryDelayTicks`, `retryOutOfStockTimeoutTicks`, `dropKeyDropsResult`.
 
 ### Changed
+- A click now trades once. Hold the button to repeat, or use Retry.
 - Shift + right click retry was replaced by the Retry button.
 - Fabric builds for 26.x now target Java 25.
+
+### Fixed
+- Mouse buttons are matched with `InputConstants` instead of hardcoded numbers, so left/right click work on 26.2+ (where left is 1 and right is 3).
+- No more crash when trading with a villager that has no offers.
