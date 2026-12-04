@@ -16,6 +16,9 @@ tasks.named<ProcessResources>("processResources") {
         this["minecraft"] = prop("mod.mc_dep_forgelike")
     }
 
+    // Expanded values must be task inputs, or a stale cached fabric.mod.json keeps the old version.
+    inputs.properties(props)
+
     filesMatching(listOf("fabric.mod.json", "META-INF/neoforge.mods.toml", "META-INF/mods.toml")) {
         expand(props)
     }
