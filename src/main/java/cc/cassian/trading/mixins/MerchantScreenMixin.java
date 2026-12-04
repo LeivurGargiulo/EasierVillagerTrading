@@ -157,7 +157,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         return super.mouseReleased(event);
     }
 
-    /** Retry button + holding a mouse button on a trade repeats it (config: retryDelayTicks / repeatDelayTicks). */
+    /** Retry button + holding a mouse button on a trade repeats it (config: repeatDelayTicks). */
     @Override
     protected void containerTick() {
         super.containerTick();
@@ -166,16 +166,10 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             if (!VillagerTrading.CONFIG.enabled || mc.hasControlDown()) {
                 vtp$retry.stop();
             } else {
-                int delay = Math.max(1, Math.min(20, VillagerTrading.CONFIG.retryDelayTicks));
+                // Same speed setting as hold-to-repeat.
+                int delay = Math.max(1, Math.min(40, VillagerTrading.CONFIG.repeatDelayTicks));
                 if (vtp$retry.shouldTrade(shopItem, delay)) {
-                    int attempts = Math.max(1, Math.min(10, VillagerTrading.CONFIG.retryAttemptsPerTick));
-                    for (int i = 0; i < attempts && vtp$retry.isActive(); i++) {
-                        AutoTrade.Result result = vtp$tradeSelected();
-                        vtp$retry.report(result, VillagerTrading.CONFIG.retryOutOfStockTimeoutTicks);
-                        if (result != AutoTrade.Result.TRADED) {
-                            break;
-                        }
-                    }
+                    vtp$retry.report(vtp$tradeSelected(), VillagerTrading.CONFIG.retryOutOfStockTimeoutTicks);
                 }
             }
         }

@@ -40,6 +40,7 @@ final class ClothConfigScreen {
                 .setSaveConsumer(v -> config.holdToRepeat = v).build());
         general.addEntry(entries.startIntSlider(label("repeatDelayTicks"), config.repeatDelayTicks, 0, 40)
                 .setDefaultValue(6)
+                .setTooltip(label("repeatDelayTicks.tooltip"))
                 .setSaveConsumer(v -> config.repeatDelayTicks = v).build());
         general.addEntry(entries.startBooleanToggle(label("shiftClickTradesStack"), config.shiftClickTradesStack)
                 .setDefaultValue(true)
@@ -48,13 +49,6 @@ final class ClothConfigScreen {
         general.addEntry(entries.startBooleanToggle(label("showRetryButton"), config.showRetryButton)
                 .setDefaultValue(true)
                 .setSaveConsumer(v -> config.showRetryButton = v).build());
-        general.addEntry(entries.startIntSlider(label("retryDelayTicks"), config.retryDelayTicks, 1, 20)
-                .setDefaultValue(1)
-                .setSaveConsumer(v -> config.retryDelayTicks = v).build());
-        general.addEntry(entries.startIntSlider(label("retryAttemptsPerTick"), config.retryAttemptsPerTick, 1, 10)
-                .setDefaultValue(3)
-                .setTooltip(label("retryAttemptsPerTick.tooltip"))
-                .setSaveConsumer(v -> config.retryAttemptsPerTick = v).build());
         general.addEntry(entries.startIntField(label("retryOutOfStockTimeoutTicks"), config.retryOutOfStockTimeoutTicks)
                 .setDefaultValue(600)
                 .setMin(0)

@@ -18,7 +18,7 @@ public class ModConfig extends WrappedConfig {
     @Comment("Holding the mouse button on a trade repeats it (one trade per repeat).")
     public boolean holdToRepeat = false;
 
-    @Comment("How often a held trade repeats, in ticks (0-40, 20 ticks = 1 second).")
+    @Comment("How often a held trade and the Retry button repeat, in ticks (0-40, 20 ticks = 1 second).")
     @Comment("0 repeats every tick.")
     public int repeatDelayTicks = 6;
 
@@ -29,11 +29,7 @@ public class ModConfig extends WrappedConfig {
     @Comment("Retry keeps trading the selected offer until nothing more can be traded, or you leave the screen.")
     public boolean showRetryButton = true;
 
-    @Comment("How often Retry trades, in ticks (1-20).")
-    public int retryDelayTicks = 1;
 
-    @Comment("How many times Retry attempts a batch per tick (1-10). Higher is faster, if the server keeps up.")
-    public int retryAttemptsPerTick = 3;
 
     @Comment("Retry keeps waiting while an offer is out of stock (the villager may restock).")
     @Comment("It gives up after this many ticks of waiting (20 ticks = 1 second). 0 = never give up.")
