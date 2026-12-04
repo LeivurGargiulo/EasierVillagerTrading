@@ -109,19 +109,21 @@ dependencies {
     modImplementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     modImplementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
 
-    // Cloth Config
-    if (hasProperty("deps.cloth_version")) {
-        modApi("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}")
-        modRuntimeOnly("maven.modrinth:mcqoy:fjAChf8J")
-    } else {
-        modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:19.0.147")
-    }
-    // Mod Menu
-    if (hasProperty("deps.modmenu_version"))
-        modApi("com.terraformersmc:modmenu:${property("deps.modmenu_version")}")
-    else {
-        modCompileOnly("com.terraformersmc:modmenu:15.0.0-beta.3")
-    }
+    // Config screen: Cloth Config + Mod Menu are optional at runtime (see fabric.mod.json "suggests"),
+    // so they are compile-only. Versions come from versions/<node>/gradle.properties.
+    modCompileOnly("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+    modCompileOnly("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
+    // Dev runtime only (runClient); never shipped.
+    modLocalRuntime("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+    modLocalRuntime("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
+
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 configurations.all {

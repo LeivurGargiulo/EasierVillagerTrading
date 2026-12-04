@@ -107,8 +107,21 @@ dependencies {
     implementation("folk.sisby:kaleido-config:${property("deps.kaleido")}")
     include("folk.sisby:kaleido-config:${property("deps.kaleido")}")
 
-    compileOnly("me.shedaniel.cloth:cloth-config-neoforge:19.0.147")
+    // Config screen: optional at runtime (fabric.mod.json "suggests"), so compile-only.
+    compileOnly("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+    compileOnly("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
+    // Dev runtime only (runClient); never shipped.
+    localRuntime("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+    localRuntime("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
 
+
+    testImplementation(platform("org.junit:junit-bom:5.11.4"))
+    testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+}
+
+tasks.test {
+    useJUnitPlatform()
 }
 
 configurations.all {
@@ -143,8 +156,8 @@ loom.runs.named("server") {
 
 java {
     withSourcesJar()
-    sourceCompatibility = JavaVersion.VERSION_21
-    targetCompatibility = JavaVersion.VERSION_21
+    sourceCompatibility = JavaVersion.VERSION_25
+    targetCompatibility = JavaVersion.VERSION_25
 }
 
 val additionalVersionsStr = findProperty("publish.additionalVersions") as String?

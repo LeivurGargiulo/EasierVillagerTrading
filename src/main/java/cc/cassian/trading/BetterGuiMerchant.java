@@ -7,6 +7,7 @@ package cc.cassian.trading;
 
 import cc.cassian.trading.config.ModConfig;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.player.Inventory;
@@ -35,27 +36,58 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         frames=0; //DEBUG
     }
     
+    /** True while the drop key is held on this screen. */
+    private boolean dropKeyDown = false;
+
     @Override
-    public boolean trade(int tradeIndex) {
+    public boolean keyPressed(KeyEvent event) {
+        if (this.minecraft.options.keyDrop.matches(event)) {
+            dropKeyDown = true;
+        }
+        return super.keyPressed(event);
+    }
+
+    @Override
+    public boolean keyReleased(KeyEvent event) {
+        if (this.minecraft.options.keyDrop.matches(event)) {
+            dropKeyDown = false;
+        }
+        return super.keyReleased(event);
+    }
+
+    @Override
+    public void removed() {
+        dropKeyDown = false;
+        super.removed();
+    }
+
+    private boolean dropping() {
+        return dropKeyDown && VillagerTrading.CONFIG.dropKeyDropsResult;
+    }
+
+    @Override
+    public Result trade(int tradeIndex) {
         
         MerchantOffers trades=menu.getOffers();
         MerchantOffer recipe = trades.get(tradeIndex);
+        boolean dropping = dropping();
         int safeguard = 0;
         // Trade as many times as the current (possibly not yet server-synced) state allows.
         while (!recipe.isOutOfStock()
         && minecraft.player.containerMenu.getCarried().isEmpty()
         &&  inputSlotsAreEmpty()
         &&  hasEnoughItemsInInventory(recipe)
-        &&  canReceiveOutput(recipe.getResult())) {
-            transact(recipe);
+        &&  (dropping || canReceiveOutput(recipe.getResult()))) {
+            transact(recipe, dropping);
             if (++safeguard > 2000) {
                 break;
             }
         }
         // Definitive stop conditions only; busy input slots just mean "wait for the server and retry".
-        return !recipe.isOutOfStock()
-            && hasEnoughItemsInInventory(recipe)
-            && canReceiveOutput(recipe.getResult());
+        if (!hasEnoughItemsInInventory(recipe) || (!dropping && !canReceiveOutput(recipe.getResult()))) {
+            return Result.STOP;
+        }
+        return recipe.isOutOfStock() ? Result.WAIT : Result.TRADED;
     }
     
     private boolean inputSlotsAreEmpty() {
@@ -110,13 +142,19 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         return false;
     }
     
-    private void transact(MerchantOffer recipe) {
+    private void transact(MerchantOffer recipe, boolean dropResult) {
         //System.out.println("fill input slots called");
         int putback0, putback1=-1;
         putback0=fillSlot(0, recipe.getCostA());
         putback1=fillSlot(1, recipe.getCostB());
 
-        getslot(2, recipe.getResult(), putback0, putback1);
+        if (dropResult) {
+            // Pick the result up and throw it out of the window.
+            slotClick(2);
+            this.slotClicked(null, -999, 0, PICKUP);
+        } else {
+            getslot(2, recipe.getResult(), putback0, putback1);
+        }
         //System.out.println("putting back to slot "+putback0+" from 0, and to "+putback1+"from 1");
         if (putback0!=-1) {
             slotClick(0);

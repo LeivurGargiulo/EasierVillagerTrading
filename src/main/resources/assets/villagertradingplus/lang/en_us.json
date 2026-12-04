@@ -1,0 +1,18 @@
+{
+  "villagertradingplus.retry.off": "Retry trade",
+  "villagertradingplus.retry.on": "Retrying... (stop)",
+  "villagertradingplus.config.title": "Villager Trading Plus",
+  "villagertradingplus.config.general": "General",
+  "villagertradingplus.config.enabled": "Enabled",
+  "villagertradingplus.config.enabled.tooltip": "Hold CTRL to temporarily disable the mod.",
+  "villagertradingplus.config.tradeOnLeftClick": "Trade on left click",
+  "villagertradingplus.config.tradeOnRightClick": "Trade on right click",
+  "villagertradingplus.config.holdToRepeat": "Hold to repeat",
+  "villagertradingplus.config.repeatDelayTicks": "Repeat delay (ticks)",
+  "villagertradingplus.config.showRetryButton": "Show Retry button",
+  "villagertradingplus.config.retryDelayTicks": "Retry delay (ticks)",
+  "villagertradingplus.config.retryOutOfStockTimeoutTicks": "Retry out-of-stock timeout (ticks)",
+  "villagertradingplus.config.retryOutOfStockTimeoutTicks.tooltip": "Retry keeps waiting while an offer is out of stock. 0 = never give up.",
+  "villagertradingplus.config.dropKeyDropsResult": "Drop key drops the result",
+  "villagertradingplus.config.dropKeyDropsResult.tooltip": "Hold the drop key while trading to throw the traded item on the ground."
+}

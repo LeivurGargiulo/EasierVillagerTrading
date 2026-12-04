@@ -9,10 +9,30 @@ public class ModConfig extends WrappedConfig {
     @Comment("You can also temporarily disable the mod by holding CTRL.")
     public boolean enabled = true;
 
-    @Comment("Holding right click on a trade repeats it every this many ticks (0-40, 20 ticks = 1 second).")
+    @Comment("Left clicking a trade selects it and trades.")
+    public boolean tradeOnLeftClick = true;
+
+    @Comment("Right clicking a trade selects it and trades.")
+    public boolean tradeOnRightClick = true;
+
+    @Comment("Holding the mouse button on a trade repeats it.")
+    public boolean holdToRepeat = true;
+
+    @Comment("How often a held trade repeats, in ticks (0-40, 20 ticks = 1 second).")
     @Comment("0 repeats every tick.")
     public int repeatDelayTicks = 6;
 
+    @Comment("Show the Retry button under the trading screen.")
+    @Comment("Retry keeps trading the selected offer until nothing more can be traded, or you leave the screen.")
+    public boolean showRetryButton = true;
 
+    @Comment("How often Retry trades, in ticks (1-20).")
+    public int retryDelayTicks = 1;
 
+    @Comment("Retry keeps waiting while an offer is out of stock (the villager may restock).")
+    @Comment("It gives up after this many ticks of waiting (20 ticks = 1 second). 0 = never give up.")
+    public int retryOutOfStockTimeoutTicks = 600;
+
+    @Comment("Holding the drop key while trading drops the traded item on the ground instead of keeping it.")
+    public boolean dropKeyDropsResult = true;
 }

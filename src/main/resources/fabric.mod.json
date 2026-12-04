@@ -21,6 +21,9 @@
   "entrypoints": {
     "client": [
       "cc.cassian.trading.client.fabric.VillagerTradingFabric"
+    ],
+    "modmenu": [
+      "cc.cassian.trading.client.fabric.ModMenuIntegration"
     ]
   },
   "mixins": [

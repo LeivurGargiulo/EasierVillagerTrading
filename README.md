@@ -6,18 +6,20 @@
 
 </center><br>
 
-This mod allows for trading with Villagers with just one click: right click a trade to repeat it until you run out of items, stock or inventory space. Hold right click to keep repeating it (every `repeatDelayTicks`, 0-40, default 6). Right click while holding Shift to keep retrying every tick for as long as Shift is held, until nothing more can be traded. Ctrl disables the mod. Left click works like vanilla and only selects the trade. It's great for quickly trading entire double chests of crops to farmers, or Paper to librarians. 
+This mod allows for trading with Villagers with just one click: click a trade (left or right button, each can be turned off in the config) to select it and trade it until you run out of items, stock or inventory space. Hold the button to keep repeating it (every `repeatDelayTicks`, 0-40, default 6). It's great for quickly trading entire double chests of crops to farmers, or Paper to librarians.
+
+- **Retry button:** the button under the trading screen keeps trading the selected offer until nothing more can be traded (not enough items, no room). An out-of-stock offer does not stop it, so it waits for the villager to restock, and gives up after `retryOutOfStockTimeoutTicks` (default 600, 0 = never). Leaving the screen or selecting another offer cancels it.
+- **Drop key:** hold the drop key while trading and the traded item is thrown on the ground instead of going into your inventory.
+- **Ctrl** temporarily disables the mod.
 
 Villager Trading Plus works clientside, and does not need to be installed on the server.
-
-You can trade normally by sneaking.
 
 ## Installation
 
 ClickThrough Plus is a completely clientside mod for Fabric and NeoForge.
 - On Fabric, [Fabric API](https://modrinth.com/mod/fabric-api) is required.
 - On NeoForge, no dependencies are required.
-- Mod settings are available with [Mod Menu](https://modrinth.com/mod/mod-menu) (only required on Fabric) and [Cloth Config](https://modrinth.com/mod/cloth-config).
+- On Fabric, the settings screen needs [Mod Menu](https://modrinth.com/mod/mod-menu) and [Cloth Config](https://modrinth.com/mod/cloth-config). Without them, edit the TOML file in your config folder.
 
 ## Credits
 

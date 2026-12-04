@@ -1,0 +1,67 @@
+//? fabric {
+package cc.cassian.trading.client.fabric;
+
+import cc.cassian.trading.VillagerTrading;
+import cc.cassian.trading.config.ModConfig;
+import me.shedaniel.clothconfig2.api.ConfigBuilder;
+import me.shedaniel.clothconfig2.api.ConfigCategory;
+import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.network.chat.Component;
+
+/** Cloth Config screen for {@link ModConfig}. Never touch this class unless Cloth Config is loaded. */
+final class ClothConfigScreen {
+
+    private static final String KEY = "villagertradingplus.config.";
+
+    private ClothConfigScreen() {}
+
+    static Screen create(Screen parent) {
+        ModConfig config = VillagerTrading.CONFIG;
+        ConfigBuilder builder = ConfigBuilder.create()
+                .setParentScreen(parent)
+                .setTitle(Component.translatable(KEY + "title"))
+                .setSavingRunnable(config::save);
+        ConfigEntryBuilder entries = builder.entryBuilder();
+        ConfigCategory general = builder.getOrCreateCategory(Component.translatable(KEY + "general"));
+
+        general.addEntry(entries.startBooleanToggle(label("enabled"), config.enabled)
+                .setDefaultValue(true)
+                .setTooltip(label("enabled.tooltip"))
+                .setSaveConsumer(v -> config.enabled = v).build());
+        general.addEntry(entries.startBooleanToggle(label("tradeOnLeftClick"), config.tradeOnLeftClick)
+                .setDefaultValue(true)
+                .setSaveConsumer(v -> config.tradeOnLeftClick = v).build());
+        general.addEntry(entries.startBooleanToggle(label("tradeOnRightClick"), config.tradeOnRightClick)
+                .setDefaultValue(true)
+                .setSaveConsumer(v -> config.tradeOnRightClick = v).build());
+        general.addEntry(entries.startBooleanToggle(label("holdToRepeat"), config.holdToRepeat)
+                .setDefaultValue(true)
+                .setSaveConsumer(v -> config.holdToRepeat = v).build());
+        general.addEntry(entries.startIntSlider(label("repeatDelayTicks"), config.repeatDelayTicks, 0, 40)
+                .setDefaultValue(6)
+                .setSaveConsumer(v -> config.repeatDelayTicks = v).build());
+        general.addEntry(entries.startBooleanToggle(label("showRetryButton"), config.showRetryButton)
+                .setDefaultValue(true)
+                .setSaveConsumer(v -> config.showRetryButton = v).build());
+        general.addEntry(entries.startIntSlider(label("retryDelayTicks"), config.retryDelayTicks, 1, 20)
+                .setDefaultValue(1)
+                .setSaveConsumer(v -> config.retryDelayTicks = v).build());
+        general.addEntry(entries.startIntField(label("retryOutOfStockTimeoutTicks"), config.retryOutOfStockTimeoutTicks)
+                .setDefaultValue(600)
+                .setMin(0)
+                .setTooltip(label("retryOutOfStockTimeoutTicks.tooltip"))
+                .setSaveConsumer(v -> config.retryOutOfStockTimeoutTicks = v).build());
+        general.addEntry(entries.startBooleanToggle(label("dropKeyDropsResult"), config.dropKeyDropsResult)
+                .setDefaultValue(true)
+                .setTooltip(label("dropKeyDropsResult.tooltip"))
+                .setSaveConsumer(v -> config.dropKeyDropsResult = v).build());
+
+        return builder.build();
+    }
+
+    private static Component label(String key) {
+        return Component.translatable(KEY + key);
+    }
+}
+//?}

@@ -6,6 +6,7 @@
 package cc.cassian.trading.mixins;
 
 import cc.cassian.trading.AutoTrade;
+import cc.cassian.trading.RetryState;
 import cc.cassian.trading.VillagerTrading;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
@@ -32,20 +33,45 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu> {
     
     @Shadow private int shopItem;
+    @Shadow private void postButtonClick() {}
 
-    /** True only while a right click is being forwarded to the trade button. */
+    /** True only while a click is being forwarded to the trade button / the selected offer is being traded. */
     private boolean vtp$rightClickTrade = false;
 
-    /** Trade button currently held with the right mouse button, and ticks since the last (re)trade. */
+    /** Trade button currently held with a mouse button, and ticks since the last (re)trade. */
     private Button vtp$heldButton = null;
     private MouseButtonEvent vtp$heldEvent = null;
+    private int vtp$heldMouseButton = 0;
     private int vtp$heldTicks = 0;
-    /** Shift + right click: keep retrying every tick while Shift is held, until no more trades are possible. */
-    private boolean vtp$autoTrade = false;
-    private boolean vtp$canContinue = true;
+
+    /** Retry button: keeps trading the selected offer until nothing more can be traded. */
+    private final RetryState vtp$retry = new RetryState();
+    private Button vtp$retryButton = null;
+    private AutoTrade.Result vtp$lastResult = AutoTrade.Result.TRADED;
 
     public MerchantScreenMixin(MerchantMenu merchantContainer_1, Inventory playerInventory_1, Component text_1) {
         super(merchantContainer_1, playerInventory_1, text_1);
+    }
+
+    @Inject(method="init", at=@At("RETURN"))
+    private void vtp$addRetryButton(CallbackInfo ci) {
+        vtp$retryButton = null;
+        if (!VillagerTrading.CONFIG.showRetryButton) {
+            return;
+        }
+        vtp$retryButton = Button.builder(vtp$retryLabel(), button -> {
+            if (vtp$retry.isActive()) {
+                vtp$retry.stop();
+            } else if (VillagerTrading.CONFIG.enabled) {
+                vtp$retry.start(shopItem);
+            }
+            button.setMessage(vtp$retryLabel());
+        }).bounds(this.leftPos + 5, this.topPos + this.imageHeight + 2, 88, 20).build();
+        this.addRenderableWidget(vtp$retryButton);
+    }
+
+    private Component vtp$retryLabel() {
+        return Component.translatable(vtp$retry.isActive() ? "villagertradingplus.retry.on" : "villagertradingplus.retry.off");
     }
     
     @Inject(method="postButtonClick", at=@At("RETURN"))
@@ -56,22 +82,25 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         this.slotClicked(null, 0, 0, QUICK_MOVE);
         this.slotClicked(null, 1, 0, QUICK_MOVE);
 
-        vtp$canContinue = ((AutoTrade)this).trade(shopItem);
+        vtp$lastResult = ((AutoTrade)this).trade(shopItem);
     }
 
     @Inject(method="mouseClicked", at=@At("HEAD"), cancellable=true)
-    public void tradeOnRightClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
-        // Right click on a trade button selects it and trades; left click stays vanilla (select only).
-        if (event.button() != 1 || !VillagerTrading.CONFIG.enabled || Minecraft.getInstance().hasControlDown()) {
+    public void tradeOnClick(MouseButtonEvent event, boolean doubleClick, CallbackInfoReturnable<Boolean> cir) {
+        // Left or right click on a trade button selects it and trades (each configurable).
+        int mouseButton = event.button();
+        boolean allowed = mouseButton == 0 ? VillagerTrading.CONFIG.tradeOnLeftClick
+                : mouseButton == 1 && VillagerTrading.CONFIG.tradeOnRightClick;
+        if (!allowed || !VillagerTrading.CONFIG.enabled || Minecraft.getInstance().hasControlDown()) {
             return;
         }
         for (GuiEventListener child : this.children()) {
-            if (child instanceof Button button && button.active && button.visible && button.isMouseOver(event.x(), event.y())) {
-                vtp$canContinue = true;
-                vtp$autoTrade = Minecraft.getInstance().hasShiftDown();
+            if (child != vtp$retryButton && child instanceof Button button && button.active && button.visible
+                    && button.isMouseOver(event.x(), event.y())) {
                 vtp$press(button, event);
                 vtp$heldButton = button;
                 vtp$heldEvent = event;
+                vtp$heldMouseButton = mouseButton;
                 vtp$heldTicks = 0;
                 cir.setReturnValue(true);
                 return;
@@ -89,25 +118,53 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         }
     }
 
-    /** Holding right click on a trade button repeats the trade every N ticks (config: repeatDelayTicks, 0-40). */
+    /** Trade the currently selected offer without going through a button. */
+    private AutoTrade.Result vtp$tradeSelected() {
+        vtp$lastResult = AutoTrade.Result.TRADED;
+        vtp$rightClickTrade = true;
+        try {
+            this.postButtonClick();
+        } finally {
+            vtp$rightClickTrade = false;
+        }
+        return vtp$lastResult;
+    }
+
+    @Override
+    public void removed() {
+        // Leaving the screen cancels retry and any held trade.
+        vtp$retry.stop();
+        vtp$heldButton = null;
+        super.removed();
+    }
+
+    private boolean vtp$mouseDown(Minecraft mc, int mouseButton) {
+        return mouseButton == 0 ? mc.mouseHandler.isLeftPressed() : mc.mouseHandler.isRightPressed();
+    }
+
+    /** Retry button + holding a mouse button on a trade repeats it (config: retryDelayTicks / repeatDelayTicks). */
     @Override
     protected void containerTick() {
         super.containerTick();
         Minecraft mc = Minecraft.getInstance();
-        if (vtp$autoTrade) {
-            if (!mc.hasShiftDown() || mc.hasControlDown() || !VillagerTrading.CONFIG.enabled
-                    || !vtp$canContinue || vtp$heldButton == null || !vtp$heldButton.active) {
-                vtp$autoTrade = false;
-                vtp$heldButton = null;
-                return;
+        if (vtp$retry.isActive()) {
+            if (!VillagerTrading.CONFIG.enabled || mc.hasControlDown()) {
+                vtp$retry.stop();
+            } else {
+                int delay = Math.max(1, Math.min(20, VillagerTrading.CONFIG.retryDelayTicks));
+                if (vtp$retry.shouldTrade(shopItem, delay)) {
+                    vtp$retry.report(vtp$tradeSelected(), VillagerTrading.CONFIG.retryOutOfStockTimeoutTicks);
+                }
             }
-            vtp$press(vtp$heldButton, vtp$heldEvent);
-            return;
+        }
+        if (vtp$retryButton != null) {
+            vtp$retryButton.setMessage(vtp$retryLabel());
         }
         if (vtp$heldButton == null) {
             return;
         }
-        if (!mc.mouseHandler.isRightPressed() || !VillagerTrading.CONFIG.enabled || mc.hasControlDown()
+        if (!VillagerTrading.CONFIG.holdToRepeat || !vtp$mouseDown(mc, vtp$heldMouseButton)
+                || !VillagerTrading.CONFIG.enabled || mc.hasControlDown()
                 || !vtp$heldButton.active || !vtp$heldButton.visible || !vtp$heldButton.isHovered()) {
             vtp$heldButton = null;
             return;

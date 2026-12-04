@@ -1,8 +1,3 @@
-/*
- * To change this license header, choose License Headers in Project Properties.
- * To change this template file, choose Tools | Templates
- * and open the template in the editor.
- */
 package cc.cassian.trading;
 
 /**
@@ -10,6 +5,14 @@ package cc.cassian.trading;
  * @author gbl
  */
 public interface AutoTrade {
-    /** @return false if no further trade of this offer is possible (out of stock, no items, no room). */
-    boolean trade(int tradeIndex);
+    enum Result {
+        /** Traded (or is waiting for the server); keep going. */
+        TRADED,
+        /** The offer is out of stock, but could restock. Not a reason to stop retrying. */
+        WAIT,
+        /** No further trade is possible (missing input items, or no room for the result). */
+        STOP
+    }
+
+    Result trade(int tradeIndex);
 }

@@ -1,0 +1,18 @@
+{
+  "villagertradingplus.retry.off": "Reintentar trade",
+  "villagertradingplus.retry.on": "Reintentando... (parar)",
+  "villagertradingplus.config.title": "Villager Trading Plus",
+  "villagertradingplus.config.general": "General",
+  "villagertradingplus.config.enabled": "Activado",
+  "villagertradingplus.config.enabled.tooltip": "Mantené CTRL para desactivar el mod temporalmente.",
+  "villagertradingplus.config.tradeOnLeftClick": "Tradear con click izquierdo",
+  "villagertradingplus.config.tradeOnRightClick": "Tradear con click derecho",
+  "villagertradingplus.config.holdToRepeat": "Mantener para repetir",
+  "villagertradingplus.config.repeatDelayTicks": "Demora de repetición (ticks)",
+  "villagertradingplus.config.showRetryButton": "Mostrar botón de reintento",
+  "villagertradingplus.config.retryDelayTicks": "Demora del reintento (ticks)",
+  "villagertradingplus.config.retryOutOfStockTimeoutTicks": "Timeout de reintento sin stock (ticks)",
+  "villagertradingplus.config.retryOutOfStockTimeoutTicks.tooltip": "El reintento sigue esperando mientras la oferta no tenga stock. 0 = nunca se rinde.",
+  "villagertradingplus.config.dropKeyDropsResult": "La tecla de tirar tira el resultado",
+  "villagertradingplus.config.dropKeyDropsResult.tooltip": "Mantené la tecla de tirar mientras tradeás para tirar el item al suelo."
+}
