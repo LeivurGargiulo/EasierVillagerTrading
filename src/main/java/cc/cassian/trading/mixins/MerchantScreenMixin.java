@@ -49,6 +49,12 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     /** True once the hold-start delay has passed and the trade is repeating. */
     private boolean vtp$holdStarted = false;
 
+    /** Trade index the server currently has selected (-1 = unknown). Re-selecting it only wastes packets. */
+    private int vtp$selectedOnServer = -1;
+    /** Trades still owed for a Shift + click stack, spread over several ticks. */
+    private int vtp$stackRemaining = 0;
+    private int vtp$stackIdleTicks = 0;
+
     /** Retry button: keeps trading the selected offer until nothing more can be traded. */
     private final RetryState vtp$retry = new RetryState();
     private Button vtp$retryButton = null;
@@ -79,15 +85,66 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         return Component.translatable(vtp$retry.isActive() ? "villagertradingplus.retry.on" : "villagertradingplus.retry.off");
     }
     
+    @Inject(method="postButtonClick", at=@At("HEAD"), cancellable=true)
+    private void vtp$skipRedundantSelect(CallbackInfo ci) {
+        boolean ours = vtp$rightClickTrade && VillagerTrading.CONFIG.enabled && !Minecraft.getInstance().hasControlDown();
+        if (ours && shopItem == vtp$selectedOnServer) {
+            // Already selected on the server: skip the select packet and the input slot shuffling.
+            vtp$trade();
+            ci.cancel();
+            return;
+        }
+        vtp$selectedOnServer = shopItem;
+    }
+
     @Inject(method="postButtonClick", at=@At("RETURN"))
     public void tradeOnSetRecipeIndex(CallbackInfo ci) {
         if (!vtp$rightClickTrade || Minecraft.getInstance().hasControlDown() || !VillagerTrading.CONFIG.enabled) {
             return;
         }
-        this.slotClicked(null, 0, 0, QUICK_MOVE);
-        this.slotClicked(null, 1, 0, QUICK_MOVE);
+        // Return what the vanilla auto-fill put into the input slots (only if there is something to move).
+        if (!this.menu.getSlot(0).getItem().isEmpty()) {
+            this.slotClicked(null, 0, 0, QUICK_MOVE);
+        }
+        if (!this.menu.getSlot(1).getItem().isEmpty()) {
+            this.slotClicked(null, 1, 0, QUICK_MOVE);
+        }
+        vtp$trade();
+    }
 
-        vtp$lastResult = ((AutoTrade)this).trade(shopItem, vtp$tradeLimit);
+    /** Runs the trade for the current press: one trade, a stack (spread over ticks), or a batch. */
+    private void vtp$trade() {
+        AutoTrade trader = (AutoTrade) this;
+        vtp$stackRemaining = 0;
+        if (vtp$tradeLimit == AutoTrade.STACK) {
+            int total = trader.stackTrades(shopItem);
+            vtp$lastResult = trader.trade(shopItem, total);
+            vtp$stackRemaining = vtp$lastResult == AutoTrade.Result.TRADED ? total - trader.lastTradeCount() : 0;
+            vtp$stackIdleTicks = 0;
+        } else {
+            vtp$lastResult = trader.trade(shopItem, vtp$tradeLimit);
+        }
+    }
+
+    /** Continue a Shift + click stack on the following ticks, a few trades at a time. */
+    private void vtp$continueStack() {
+        if (vtp$stackRemaining <= 0) {
+            return;
+        }
+        Minecraft mc = Minecraft.getInstance();
+        if (!VillagerTrading.CONFIG.enabled || mc.hasControlDown() || vtp$stackIdleTicks > 40) {
+            vtp$stackRemaining = 0;
+            return;
+        }
+        AutoTrade trader = (AutoTrade) this;
+        AutoTrade.Result result = trader.trade(shopItem, vtp$stackRemaining);
+        int done = trader.lastTradeCount();
+        vtp$stackRemaining -= done;
+        // Nothing done means we are waiting for the server to catch up; don't wait forever.
+        vtp$stackIdleTicks = done == 0 ? vtp$stackIdleTicks + 1 : 0;
+        if (result != AutoTrade.Result.TRADED) {
+            vtp$stackRemaining = 0;
+        }
     }
 
     @Inject(method="mouseClicked", at=@At("HEAD"), cancellable=true)
@@ -148,6 +205,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         // Leaving the screen cancels retry and any held trade.
         vtp$retry.stop();
         vtp$heldButton = null;
+        vtp$stackRemaining = 0;
         super.removed();
     }
 
@@ -165,6 +223,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     protected void containerTick() {
         super.containerTick();
         Minecraft mc = Minecraft.getInstance();
+        vtp$continueStack();
         if (vtp$retry.isActive()) {
             if (!VillagerTrading.CONFIG.enabled || mc.hasControlDown()) {
                 vtp$retry.stop();

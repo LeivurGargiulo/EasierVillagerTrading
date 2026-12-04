@@ -58,6 +58,10 @@ final class ClothConfigScreen {
                 .setMin(0)
                 .setTooltip(label("retryOutOfStockTimeoutTicks.tooltip"))
                 .setSaveConsumer(v -> config.retryOutOfStockTimeoutTicks = v).build());
+        general.addEntry(entries.startIntSlider(label("maxTradesPerTick"), config.maxTradesPerTick, 1, 64)
+                .setDefaultValue(8)
+                .setTooltip(label("maxTradesPerTick.tooltip"))
+                .setSaveConsumer(v -> config.maxTradesPerTick = v).build());
         general.addEntry(entries.startBooleanToggle(label("dropKeyDropsResult"), config.dropKeyDropsResult)
                 .setDefaultValue(true)
                 .setTooltip(label("dropKeyDropsResult.tooltip"))

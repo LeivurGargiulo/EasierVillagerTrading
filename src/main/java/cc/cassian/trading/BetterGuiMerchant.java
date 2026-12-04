@@ -65,8 +65,26 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         return dropKeyDown && VillagerTrading.CONFIG.dropKeyDropsResult;
     }
 
+    private int lastTradeCount = 0;
+
+    @Override
+    public int lastTradeCount() {
+        return lastTradeCount;
+    }
+
+    @Override
+    public int stackTrades(int tradeIndex) {
+        MerchantOffers trades = menu.getOffers();
+        if (trades == null || tradeIndex < 0 || tradeIndex >= trades.size()) {
+            return 0;
+        }
+        ItemStack result = trades.get(tradeIndex).getResult();
+        return AutoTrade.tradesForStack(result.getMaxStackSize(), result.getCount());
+    }
+
     @Override
     public Result trade(int tradeIndex, int limit) {
+        lastTradeCount = 0;
         
         MerchantOffers trades=menu.getOffers();
         if (trades == null || tradeIndex < 0 || tradeIndex >= trades.size()) {
@@ -80,7 +98,8 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         int maxTrades = limit == STACK
                 ? AutoTrade.tradesForStack(recipe.getResult().getMaxStackSize(), recipe.getResult().getCount())
                 : limit;
-        maxTrades = Math.min(maxTrades, dropping ? 64 : 2000);
+        // Cap the packets sent in one tick; bigger batches continue on the next ticks.
+        maxTrades = Math.min(maxTrades, Math.max(1, Math.min(64, VillagerTrading.CONFIG.maxTradesPerTick)));
         int done = 0;
         while (!recipe.isOutOfStock()
         && minecraft.player.containerMenu.getCarried().isEmpty()
@@ -88,6 +107,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         &&  hasEnoughItemsInInventory(recipe)
         &&  (dropping || canReceiveOutput(recipe.getResult()))) {
             transact(recipe, dropping);
+            lastTradeCount++;
             if (++done >= maxTrades) {
                 break;
             }
@@ -173,11 +193,6 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
             slotClick(1);
             slotClick(putback1);
         }
-        // This is a serious hack. 
-        // ScreenHandler checks:
-        //    if (actionType == SlotActionType.SWAP && clickData >= 0 && clickData < 9) 
-        // so this is a NOP on (a normal) server, but our mixin can watch for it and force an inventory resend.
-        this.slotClicked(null, /* slot*/ 0, /* clickData*/ 99, SWAP);
     }
 
     /**

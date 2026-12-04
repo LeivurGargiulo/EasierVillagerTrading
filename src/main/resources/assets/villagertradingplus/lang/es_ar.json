@@ -18,5 +18,7 @@
   "villagertradingplus.config.shiftClickTradesStack.tooltip": "Mantené Shift al clickear un trade para comprar un stack entero del item resultado.",
   "villagertradingplus.config.repeatDelayTicks.tooltip": "Demora entre repeticiones una vez que empezó a repetir, y en el botón Retry. 0 = cada tick.",
   "villagertradingplus.config.holdStartDelayTicks": "Demora para empezar a repetir (ticks)",
-  "villagertradingplus.config.holdStartDelayTicks.tooltip": "Cuánto tenés que mantener apretado un trade antes de que empiece a repetir. 0 = enseguida."
+  "villagertradingplus.config.holdStartDelayTicks.tooltip": "Cuánto tenés que mantener apretado un trade antes de que empiece a repetir. 0 = enseguida.",
+  "villagertradingplus.config.maxTradesPerTick": "Máximo de trades por tick",
+  "villagertradingplus.config.maxTradesPerTick.tooltip": "Limita cuántos trades se mandan al servidor por tick. Menos es más suave para el servidor; los batches grandes tardan unos ticks más."
 }

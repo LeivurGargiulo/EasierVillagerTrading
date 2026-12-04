@@ -9,11 +9,14 @@
 - `holdStartDelayTicks`: how long to hold before repeating starts, separate from the repeat speed.
 - Retry uses the same speed setting as hold-to-repeat (`repeatDelayTicks`).
 
+- `maxTradesPerTick` (1-64, default 8): big batches (Shift + click, Retry) are spread over ticks instead of one burst.
+
 ### Changed
 - A click trades once. Retry trades whole batches per attempt. Hold-to-repeat is optional and off by default.
 - Shift + right click retry was replaced by the Retry button.
 - Fabric builds for 26.x now target Java 25.
 
 ### Fixed
+- Far fewer packets: no re-select packet or input-slot shuffling when repeating the same offer, and the useless dummy SWAP click after every trade is gone.
 - Mouse buttons are matched with `InputConstants` instead of hardcoded numbers, so left/right click work on 26.2+ (where left is 1 and right is 3).
 - No more crash when trading with a villager that has no offers.

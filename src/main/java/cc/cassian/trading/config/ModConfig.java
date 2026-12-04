@@ -38,6 +38,10 @@ public class ModConfig extends WrappedConfig {
     @Comment("It gives up after this many ticks of waiting (20 ticks = 1 second). 0 = never give up.")
     public int retryOutOfStockTimeoutTicks = 600;
 
+    @Comment("Most trades done per tick (1-64). Each trade sends several packets to the server, so this keeps big")
+    @Comment("batches (Shift + click, Retry) from flooding it. Bigger batches just continue over the next ticks.")
+    public int maxTradesPerTick = 8;
+
     @Comment("Holding the drop key while trading drops the traded item on the ground instead of keeping it.")
     public boolean dropKeyDropsResult = true;
 }

@@ -10,6 +10,7 @@ This mod allows for trading with Villagers with just one click: click a trade (l
 
 - **Shift + click:** trades a whole stack of the result item (`shiftClickTradesStack`).
 - **Retry button:** the button under the trading screen trades the selected offer in whole batches (stacks) every `repeatDelayTicks` (the same speed setting as holding a trade) until nothing more can be traded (not enough items, no room). An out-of-stock offer does not stop it, so it waits for the villager to restock, and gives up after `retryOutOfStockTimeoutTicks` (default 600, 0 = never). Leaving the screen or selecting another offer cancels it.
+- **Fewer packets:** the offer is only re-selected on the server when it changes, no redundant slot clicks are sent, and big batches are spread over several ticks (`maxTradesPerTick`, default 8) so the server isn't flooded.
 - **Drop key:** hold the drop key while trading and the traded item is thrown on the ground instead of going into your inventory.
 - **Ctrl** temporarily disables the mod.
 

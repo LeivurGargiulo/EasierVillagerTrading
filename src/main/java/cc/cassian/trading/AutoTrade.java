@@ -26,6 +26,12 @@ public interface AutoTrade {
         return Math.max(1, (maxStackSize + Math.max(1, resultCount) - 1) / Math.max(1, resultCount));
     }
 
+    /** How many trades the last {@link #trade} call actually did. */
+    int lastTradeCount();
+
+    /** Trades needed for one stack of the result of this offer. */
+    int stackTrades(int tradeIndex);
+
     /** @param limit {@link #ONE}, {@link #STACK}, {@link #ALL} or an exact number of trades. */
     Result trade(int tradeIndex, int limit);
 }
