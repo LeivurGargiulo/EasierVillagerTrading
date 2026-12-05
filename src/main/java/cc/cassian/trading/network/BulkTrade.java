@@ -30,10 +30,15 @@ public final class BulkTrade {
         final int offerIndex;
         final int targetItems;
         final int tradesPerTick;
+        /** Throw the results on the ground (merged into full stacks) instead of putting them in the inventory. */
+        final boolean drop;
         int tradesLeft;
         int boughtItems = 0;
+        /** Result items taken but not dropped yet (always one item type). */
+        ItemStack pending = ItemStack.EMPTY;
 
-        Job(MerchantMenu menu, int offerIndex, int targetItems, int tradesLeft, int tradesPerTick) {
+        Job(MerchantMenu menu, int offerIndex, int targetItems, int tradesLeft, int tradesPerTick, boolean drop) {
+            this.drop = drop;
             this.menu = menu;
             this.offerIndex = offerIndex;
             this.targetItems = targetItems;
@@ -54,7 +59,19 @@ public final class BulkTrade {
      * @return true if it was accepted (valid, and the player has no job running)
      */
     public static boolean request(ServerPlayer player, int offerIndex, int stacks, int requestedPerTick) {
-        if (!VillagerTrading.CONFIG.allowBulkTrade || !BulkTradePlan.validStacks(stacks)) {
+        return request(player, offerIndex, stacks, requestedPerTick, false, false);
+    }
+
+    /**
+     * Queue a bulk trade.
+     *
+     * @param stacks 1, 9 or 27 stacks of the result, or 0 for exactly one trade (only when {@code allowSingle})
+     * @param drop throw the bought items on the ground instead of keeping them (ignored when the result is emeralds)
+     */
+    public static boolean request(ServerPlayer player, int offerIndex, int stacks, int requestedPerTick, boolean drop,
+            boolean allowSingle) {
+        boolean single = allowSingle && stacks == BulkTradePlan.SINGLE_TRADE;
+        if (!VillagerTrading.CONFIG.allowBulkTrade || !(single || BulkTradePlan.validStacks(stacks))) {
             return false;
         }
         if (JOBS.containsKey(player) || !(player.containerMenu instanceof MerchantMenu menu) || !menu.stillValid(player)) {
@@ -65,11 +82,13 @@ public final class BulkTrade {
             return false;
         }
         ItemStack result = offers.get(offerIndex).getResult();
+        boolean dropIt = drop && !result.is(net.minecraft.world.item.Items.EMERALD);
         JOBS.put(player, new Job(menu, offerIndex,
-                BulkTradePlan.targetItems(stacks, result.getMaxStackSize()),
-                BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount()),
+                single ? result.getCount() : BulkTradePlan.targetItems(stacks, result.getMaxStackSize()),
+                single ? 1 : BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount()),
                 BulkTradePlan.effectiveTradesPerTick(requestedPerTick,
-                        VillagerTrading.CONFIG.serverTradesPerTick, VillagerTrading.CONFIG.serverMaxTradesPerTick)));
+                        VillagerTrading.CONFIG.serverTradesPerTick, VillagerTrading.CONFIG.serverMaxTradesPerTick),
+                dropIt));
         return true;
     }
 
@@ -94,11 +113,13 @@ public final class BulkTrade {
             Job job = entry.getValue();
             // The player left, closed the screen or walked away: just stop.
             if (player.isRemoved() || player.containerMenu != job.menu || !job.menu.stillValid(player)) {
+                flushPending(player, job);
                 it.remove();
                 continue;
             }
             if (!step(player, job, job.tradesPerTick)) {
                 giveBackInputs(player, job.menu);
+                flushPending(player, job);
                 finished.add(player);
             }
             job.menu.broadcastChanges();
@@ -125,13 +146,55 @@ public final class BulkTrade {
                 return false; // not enough cost items
             }
             int count = out.getCount();
-            if (menu.quickMoveStack(player, 2).isEmpty()) {
+            if (job.drop) {
+                // Same slot path as a normal take (xp, uses, reputation), but the items go to the floor, merged.
+                ItemStack taken = menu.getSlot(2).safeTake(count, Integer.MAX_VALUE, player);
+                if (taken.isEmpty()) {
+                    return false;
+                }
+                count = taken.getCount();
+                addPending(player, job, taken);
+            } else if (menu.quickMoveStack(player, 2).isEmpty()) {
                 return false; // no room for the result
             }
             job.boughtItems += count;
             job.tradesLeft--;
         }
         return job.tradesLeft > 0 && job.boughtItems < job.targetItems;
+    }
+
+    /** Collect dropped results and throw full stacks as they fill up, so 1728 trades are not 1728 item entities. */
+    private static void addPending(ServerPlayer player, Job job, ItemStack taken) {
+        if (job.pending.isEmpty()) {
+            job.pending = taken;
+        } else {
+            job.pending.grow(taken.getCount());
+        }
+        while (job.pending.getCount() >= job.pending.getMaxStackSize()) {
+            ItemStack full = job.pending.split(job.pending.getMaxStackSize());
+            dropItem(player, full);
+        }
+    }
+
+    /** Test hook: told about every stack thrown on the ground. */
+    public static java.util.function.Consumer<ItemStack> dropObserver = null;
+
+    private static void dropItem(ServerPlayer player, ItemStack stack) {
+        if (dropObserver != null) {
+            dropObserver.accept(stack.copy());
+        }
+        //? if >=26.3 {
+        player.drop(stack, true, net.minecraft.util.Prediction.SERVER_ONLY);
+        //?} else {
+        /*player.drop(stack, true);
+        *///?}
+    }
+
+    private static void flushPending(ServerPlayer player, Job job) {
+        if (!job.pending.isEmpty()) {
+            dropItem(player, job.pending);
+            job.pending = ItemStack.EMPTY;
+        }
     }
 
     /** Move whatever sits in the two payment slots back into the inventory. */

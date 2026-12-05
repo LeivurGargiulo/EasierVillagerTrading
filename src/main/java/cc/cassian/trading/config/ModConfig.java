@@ -72,4 +72,8 @@ public class ModConfig extends WrappedConfig {
 
     @Comment("Holding the drop key while trading drops the traded item on the ground instead of keeping it.")
     public boolean dropKeyDropsResult = true;
+
+    @Comment("Server side (and client checks): when an offer costs emeralds and you are short, emerald blocks in your")
+    @Comment("inventory are turned into emeralds (the minimum number of blocks) so the trade goes through.")
+    public boolean decompressEmeraldBlocks = true;
 }

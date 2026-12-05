@@ -27,6 +27,7 @@ public final class BulkTradeSelfTest implements ModInitializer {
 
     @Override
     public void onInitialize() {
+        BulkTrade.dropObserver = stack -> SPAWNED.merge(stack.getItem(), stack.getCount(), Integer::sum);
         ServerLifecycleEvents.SERVER_STARTED.register(server -> {
             try {
                 run(server);
@@ -63,6 +64,7 @@ public final class BulkTradeSelfTest implements ModInitializer {
         ServerLevel level = server.overworld();
         ServerPlayer player = FakePlayer.get(level);
         BulkTrade.clearJobs();
+        level.getChunk(0, 0); // item entities need a loaded chunk to be dropped into
         player.getInventory().clearContent();
         player.getInventory().add(new ItemStack(Items.EMERALD, 0)); // no-op, keeps the API warm
         int remaining = emeralds;
@@ -177,6 +179,115 @@ public final class BulkTradeSelfTest implements ModInitializer {
         check("bad stack count refused", !BulkTrade.request(s.player(), 0, 5));
         check("bad offer index refused", !BulkTrade.request(s.player(), 7, 1));
         check("negative offer index refused", !BulkTrade.request(s.player(), -1, 1));
+        BulkTrade.clearJobs();
+
+        blocksAndDrop(server);
+    }
+
+    /** Inventory with {@code emeralds} emeralds and {@code blocks} emerald blocks, trading 1 emerald -> 1 wheat. */
+    private Setup openWith(MinecraftServer server, int emeralds, int blocks, int maxUses) {
+        Setup s = open(server, emeralds, maxUses);
+        int remaining = blocks;
+        while (remaining > 0) {
+            int n = Math.min(64, remaining);
+            s.player().getInventory().add(new ItemStack(Items.EMERALD_BLOCK, n));
+            remaining -= n;
+        }
+        return s;
+    }
+
+    private static int blocks(ServerPlayer player) {
+        return count(player, Items.EMERALD_BLOCK);
+    }
+
+    /** Items thrown on the ground by bulk trades, counted by item (entity lookups lag behind in this headless setup). */
+    private static final java.util.Map<net.minecraft.world.item.Item, Integer> SPAWNED = new java.util.HashMap<>();
+
+    private static int dropped(MinecraftServer server, ServerPlayer player, net.minecraft.world.item.Item item) {
+        return SPAWNED.getOrDefault(item, 0);
+    }
+
+    private void blocksAndDrop(MinecraftServer server) {
+        System.out.println("== emerald blocks, single trade and drop ==");
+        var cfg = cc.cassian.trading.VillagerTrading.CONFIG;
+        // One trade with no emeralds, only blocks: exactly one block is turned into 9 emeralds, 1 is spent.
+        Setup s = openWith(server, 0, 2, 100000);
+        check("single trade accepted", BulkTrade.request(s.player(), 0, 0, 0, false, true));
+        drain(s.player());
+        check("single: 1 wheat (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 1);
+        check("single: 8 emeralds left (" + count(s.player(), Items.EMERALD) + ")", count(s.player(), Items.EMERALD) == 8);
+        check("single: 1 block left (" + blocks(s.player()) + ")", blocks(s.player()) == 1);
+
+        // Old packets never accept the single-trade request.
+        s = openWith(server, 10, 0, 100000);
+        check("stacks=0 refused for old packets", !BulkTrade.request(s.player(), 0, 0, 0));
+
+        // A stack (64 trades) from blocks only: 8 blocks = 72 emeralds, 64 spent, 8 left, no blocks.
+        s = openWith(server, 0, 8, 100000);
+        BulkTrade.request(s.player(), 0, 1);
+        drain(s.player());
+        check("stack from blocks: 64 wheat (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 64);
+        check("stack from blocks: 8 emeralds, 0 blocks (" + count(s.player(), Items.EMERALD) + "/" + blocks(s.player()) + ")",
+                count(s.player(), Items.EMERALD) == 8 && blocks(s.player()) == 0);
+
+        // Total value is conserved: 3 blocks and 5 emeralds, buy 4 -> value left = 3*9+5-4.
+        s = openWith(server, 5, 3, 100000);
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        int value = count(s.player(), Items.EMERALD) + 9 * blocks(s.player()) + count(s.player(), Items.WHEAT) * 1;
+        check("value conserved (" + value + ")", value == 3 * 9 + 5);
+
+        // Enough emeralds: no block is touched.
+        s = openWith(server, 20, 2, 100000);
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("blocks untouched when emeralds are enough (" + blocks(s.player()) + ")", blocks(s.player()) == 2);
+
+        // Switched off: nothing is converted, nothing is traded.
+        cfg.decompressEmeraldBlocks = false;
+        s = openWith(server, 0, 2, 100000);
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("config off: no wheat, blocks intact (" + count(s.player(), Items.WHEAT) + "/" + blocks(s.player()) + ")",
+                count(s.player(), Items.WHEAT) == 0 && blocks(s.player()) == 2);
+        cfg.decompressEmeraldBlocks = true;
+
+        // No room for the emeralds: the inventory is put back exactly as it was.
+        s = openWith(server, 0, 0, 100000);
+        var inv = s.player().getInventory();
+        for (int i = 0; i < 35; i++) {
+            inv.setItem(i, new ItemStack(Items.STONE, 64));
+        }
+        inv.setItem(35, new ItemStack(Items.EMERALD_BLOCK, 2));
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("no room: still 2 blocks, 0 emeralds, 0 wheat (" + blocks(s.player()) + "/" + count(s.player(), Items.EMERALD)
+                + "/" + count(s.player(), Items.WHEAT) + ")",
+                blocks(s.player()) == 2 && count(s.player(), Items.EMERALD) == 0 && count(s.player(), Items.WHEAT) == 0);
+        check("no room: stone untouched", count(s.player(), Items.STONE) == 35 * 64);
+
+        // Drop: a stack of results goes to the floor, merged into full stacks, inventory keeps no wheat.
+        s = openWith(server, 640, 0, 100000);
+        int before = dropped(server, s.player(), Items.WHEAT);
+        check("drop request accepted", BulkTrade.request(s.player(), 0, 1, 0, true, true));
+        drain(s.player());
+        check("drop: nothing wheat in the inventory (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 0);
+        check("drop: 64 wheat on the floor (" + (dropped(server, s.player(), Items.WHEAT) - before) + ")",
+                dropped(server, s.player(), Items.WHEAT) - before == 64);
+        check("drop: 576 emeralds left (" + count(s.player(), Items.EMERALD) + ")", count(s.player(), Items.EMERALD) == 576);
+
+        // Drop works with an (almost) full inventory, and combines with block un-craft.
+        s = openWith(server, 0, 8, 100000);
+        inv = s.player().getInventory();
+        for (int i = 0; i < 34; i++) {
+            inv.setItem(i, new ItemStack(Items.STONE, 64));
+        }
+        inv.setItem(35, new ItemStack(Items.EMERALD_BLOCK, 8));
+        before = dropped(server, s.player(), Items.WHEAT);
+        BulkTrade.request(s.player(), 0, 1, 0, true, true);
+        drain(s.player());
+        check("drop + blocks + one free slot: 64 wheat dropped (" + (dropped(server, s.player(), Items.WHEAT) - before) + ")",
+                dropped(server, s.player(), Items.WHEAT) - before == 64);
         BulkTrade.clearJobs();
     }
 }

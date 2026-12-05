@@ -5,7 +5,9 @@
  */
 package cc.cassian.trading;
 
+import cc.cassian.trading.client.BulkTradeClient;
 import cc.cassian.trading.network.BulkTradePlan;
+import cc.cassian.trading.network.EmeraldBlocks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -18,6 +20,7 @@ import static net.minecraft.world.inventory.ContainerInput.*;
 *///?}
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 
@@ -115,6 +118,13 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         }
         MerchantOffer recipe = trades.get(tradeIndex);
         boolean dropping = dropping();
+        if (emeraldBlocksCoverShortage(recipe)) {
+            // Short on emeralds but holding emerald blocks: the server turns blocks into emeralds and trades.
+            BulkTradeClient.sendFlags(tradeIndex, limit == ONE ? BulkTradePlan.SINGLE_TRADE : 1,
+                    VillagerTrading.CONFIG.bulkTradesPerTick, dropping);
+            lastTradeCount = 1;
+            return Result.WAIT;
+        }
         // Up to `limit` trades per call (one, a stack, or as many as the current, possibly not yet server-synced, state allows).
         // If the previous trade is still in the input slots (server not synced yet), this call does nothing.
         int maxTrades = limit == STACK
@@ -146,6 +156,31 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         return recipe.isOutOfStock() ? Result.WAIT : Result.TRADED;
     }
     
+    /**
+     * True when the offer cannot be paid with the emeralds in the inventory but can with emerald blocks (9 per block),
+     * everything else it costs is there, and the server can do the conversion.
+     */
+    private boolean emeraldBlocksCoverShortage(MerchantOffer recipe) {
+        if (!VillagerTrading.CONFIG.decompressEmeraldBlocks || !BulkTradeClient.availableFlags()) {
+            return false;
+        }
+        ItemStack a = recipe.getCostA(), b = recipe.getCostB();
+        int need = (a.is(Items.EMERALD) ? a.getCount() : 0) + (b.is(Items.EMERALD) ? b.getCount() : 0);
+        if (need <= 0 || recipe.isOutOfStock()) {
+            return false;
+        }
+        if ((!a.is(Items.EMERALD) && !hasEnoughItemsInInventory(a)) || (!b.is(Items.EMERALD) && !hasEnoughItemsInInventory(b))) {
+            return false;
+        }
+        int emeralds = 0, blocks = 0;
+        for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
+            ItemStack in = menu.getSlot(i).getItem();
+            if (in.is(Items.EMERALD)) emeralds += in.getCount();
+            else if (in.is(Items.EMERALD_BLOCK)) blocks += in.getCount();
+        }
+        return EmeraldBlocks.blocksToConvert(need, emeralds, blocks) > 0;
+    }
+
     private boolean inputSlotsAreEmpty() {
         boolean result =
             menu.getSlot(0).getItem().isEmpty()

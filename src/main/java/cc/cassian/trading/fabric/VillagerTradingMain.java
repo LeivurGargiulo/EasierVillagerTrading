@@ -4,6 +4,7 @@ package cc.cassian.trading.fabric;
 import cc.cassian.trading.VillagerTrading;
 import cc.cassian.trading.network.BulkTrade;
 import cc.cassian.trading.network.BulkTradePayload;
+import cc.cassian.trading.network.BulkTradeFlagsPayload;
 import cc.cassian.trading.network.BulkTradeSpeedPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -31,6 +32,15 @@ public final class VillagerTradingMain implements ModInitializer {
         *///?}
         ServerPlayNetworking.registerGlobalReceiver(BulkTradeSpeedPayload.TYPE, (payload, context) ->
                 BulkTrade.request(context.player(), payload.offerIndex(), payload.stacks(), payload.tradesPerTick()));
+        // Newest packet: drop flag + single trade.
+        //? if >26 {
+        PayloadTypeRegistry.serverboundPlay().register(BulkTradeFlagsPayload.TYPE, BulkTradeFlagsPayload.CODEC);
+        //?} else {
+        /*PayloadTypeRegistry.playC2S().register(BulkTradeFlagsPayload.TYPE, BulkTradeFlagsPayload.CODEC);
+        *///?}
+        ServerPlayNetworking.registerGlobalReceiver(BulkTradeFlagsPayload.TYPE, (payload, context) ->
+                BulkTrade.request(context.player(), payload.offerIndex(), payload.stacks(), payload.tradesPerTick(),
+                        payload.drop(), true));
         ServerTickEvents.END_SERVER_TICK.register(server -> BulkTrade.tickJobs());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BulkTrade.clearJobs());
         VillagerTrading.init();

@@ -269,6 +269,12 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         if (trader.stackTrades(shopItem) <= 0) {
             return; // nothing selected / no offers
         }
+        if (trader.isDropHeld() && BulkTradeClient.availableFlags()) {
+            // Q held: one packet, the server throws the bought items on the ground.
+            BulkTradeClient.sendFlags(shopItem, stacks, VillagerTrading.CONFIG.bulkTradesPerTick, true);
+            vtp$selectedOnServer = shopItem;
+            return;
+        }
         if (!trader.isDropHeld() && BulkTradeClient.available()) {
             BulkTradeClient.send(shopItem, stacks, VillagerTrading.CONFIG.bulkTradesPerTick);
             vtp$selectedOnServer = shopItem;

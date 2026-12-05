@@ -10,6 +10,9 @@ public final class BulkTradePlan {
     /** Absolute upper bound for any trades-per-tick setting (a full 27-stack request is 1728 trades). */
     public static final int ABSOLUTE_MAX_TRADES_PER_TICK = 2048;
 
+    /** Stack count 0 in the newest packet means exactly one trade. */
+    public static final int SINGLE_TRADE = 0;
+
     private BulkTradePlan() {}
 
     /**
