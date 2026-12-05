@@ -32,5 +32,10 @@
   "villagertradingplus.config.bulkTradesPerTick": "Velocidad en masa (trades por tick)",
   "villagertradingplus.config.bulkTradesPerTick.tooltip": "Cuántos trades por tick le pedís al servidor en x9 / x27. El servidor puede bajarlo. 2048 hace que hasta x27 sea casi instantáneo, con un pico de lag corto.",
   "villagertradingplus.config.serverMaxTradesPerTick": "Servidor: máx. trades por tick",
-  "villagertradingplus.config.serverMaxTradesPerTick.tooltip": "Tope de seguridad del servidor: nadie puede pedir más trades por tick que esto. Subilo para permitir x27 casi instantáneo."
+  "villagertradingplus.config.serverMaxTradesPerTick.tooltip": "Tope de seguridad del servidor: nadie puede pedir más trades por tick que esto. Subilo para permitir x27 casi instantáneo.",
+  "villagertradingplus.config.showFavorites": "Mostrar tradeos favoritos",
+  "villagertradingplus.config.showFavorites.tooltip": "Marcá tradeos con una estrella en la ventana del villager. Los favoritos que tenga el villager tienen un botón de selección rápida.",
+  "villagertradingplus.favorite.add": "Marcar como favorito",
+  "villagertradingplus.favorite.remove": "Quitar de favoritos",
+  "villagertradingplus.favorite.select": "Seleccionar este tradeo favorito (después usá x1 / x9 / x27)"
 }

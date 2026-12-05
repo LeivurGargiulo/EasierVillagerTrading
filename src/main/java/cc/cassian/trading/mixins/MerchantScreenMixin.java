@@ -6,6 +6,7 @@
 package cc.cassian.trading.mixins;
 
 import cc.cassian.trading.AutoTrade;
+import cc.cassian.trading.FavoriteTrades;
 import cc.cassian.trading.RetryState;
 import cc.cassian.trading.VillagerTrading;
 import cc.cassian.trading.client.BulkTradeClient;
@@ -26,6 +27,12 @@ import static net.minecraft.world.inventory.ContainerInput.QUICK_MOVE;
 /*import static net.minecraft.world.inventory.ClickType.QUICK_MOVE;
 *///?}
 import net.minecraft.world.inventory.MerchantMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.trading.MerchantOffer;
+import net.minecraft.world.item.trading.MerchantOffers;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.item.enchantment.Enchantment;
 import java.util.ArrayList;
 import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;
@@ -39,6 +46,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class MerchantScreenMixin extends AbstractContainerScreen<MerchantMenu> {
     
     @Shadow private int shopItem;
+    @Shadow private int scrollOff;
     @Shadow private void postButtonClick() {}
 
     /** True only while a click is being forwarded to the trade button / the selected offer is being traded. */
@@ -69,6 +77,18 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     private final List<Button> vtp$bulkButtons = new ArrayList<>();
     private AutoTrade.Result vtp$lastResult = AutoTrade.Result.TRADED;
 
+    /** Favorite stars, one per visible trade row (vanilla shows 7), left of the trade list. */
+    private final List<Button> vtp$stars = new ArrayList<>();
+    /** Quick-select buttons for favorited trades this villager has, rebuilt when offers / favorites change. */
+    private final List<Button> vtp$favButtons = new ArrayList<>();
+    private List<Integer> vtp$favIndexes = new ArrayList<>();
+    private String vtp$favSignature = null;
+    private int vtp$favRowY = 0;
+    /** Offer keys, cached per offers object + size (building them is not free). */
+    private MerchantOffers vtp$keysFor = null;
+    private int vtp$keysSize = -1;
+    private List<String> vtp$offerKeys = new ArrayList<>();
+
     public MerchantScreenMixin(MerchantMenu merchantContainer_1, Inventory playerInventory_1, Component text_1) {
         super(merchantContainer_1, playerInventory_1, text_1);
     }
@@ -77,6 +97,9 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     private void vtp$addButtons(CallbackInfo ci) {
         vtp$retryButton = null;
         vtp$bulkButtons.clear();
+        vtp$stars.clear();
+        vtp$favButtons.clear();
+        vtp$favSignature = null;
         int y = this.topPos + this.imageHeight + 2;
         if (VillagerTrading.CONFIG.showRetryButton) {
             vtp$retryButton = Button.builder(vtp$retryLabel(), button -> {
@@ -101,12 +124,137 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
                 this.addRenderableWidget(bulk);
                 x += 30;
             }
+            y += 22;
         }
+        vtp$favRowY = y;
+        if (VillagerTrading.CONFIG.showFavorites) {
+            for (int row = 0; row < 7; row++) {
+                int r = row;
+                Button star = Button.builder(Component.literal("\u2606"), button -> vtp$toggleFavorite(scrollOff + r))
+                        .bounds(this.leftPos - 13, this.topPos + 18 + row * 20, 12, 20)
+                        .build();
+                star.visible = false;
+                vtp$stars.add(star);
+                this.addRenderableWidget(star);
+            }
+        }
+    }
+
+    private static String vtp$stackKey(ItemStack stack) {
+        return BuiltInRegistries.ITEM.getKey(stack.getItem()) + "x" + stack.getCount() + stack.getComponentsPatch();
+    }
+
+    /** Stable id of an offer: base costs + result only (never uses, demand or discounts). */
+    private static String vtp$offerKey(MerchantOffer offer) {
+        ItemStack b = offer.getCostB();
+        return FavoriteTrades.key(vtp$stackKey(offer.getBaseCostA()), b.isEmpty() ? null : vtp$stackKey(b), vtp$stackKey(offer.getResult()));
+    }
+
+    private List<String> vtp$keys(MerchantOffers offers) {
+        if (offers != vtp$keysFor || offers.size() != vtp$keysSize) {
+            vtp$keysFor = offers;
+            vtp$keysSize = offers.size();
+            vtp$offerKeys = new ArrayList<>();
+            for (MerchantOffer offer : offers) {
+                vtp$offerKeys.add(vtp$offerKey(offer));
+            }
+        }
+        return vtp$offerKeys;
+    }
+
+    private void vtp$toggleFavorite(int index) {
+        MerchantOffers offers = this.menu.getOffers();
+        if (offers == null || index < 0 || index >= offers.size()) {
+            return;
+        }
+        List<String> favs = new ArrayList<>(VillagerTrading.CONFIG.favoriteTrades);
+        FavoriteTrades.toggle(favs, vtp$keys(offers).get(index));
+        VillagerTrading.CONFIG.favoriteTrades.clear();
+        VillagerTrading.CONFIG.favoriteTrades.addAll(favs);
+        VillagerTrading.CONFIG.save();
+    }
+
+    /** Short button text for an offer: result count + name (the first enchantment for enchanted books). */
+    private static Component vtp$offerLabel(MerchantOffer offer) {
+        ItemStack result = offer.getResult();
+        var stored = result.get(DataComponents.STORED_ENCHANTMENTS);
+        if (stored != null && !stored.isEmpty()) {
+            var entry = stored.entrySet().iterator().next();
+            return Enchantment.getFullname(entry.getKey(), entry.getIntValue());
+        }
+        return result.getCount() > 1
+                ? Component.literal(result.getCount() + " ").append(result.getHoverName())
+                : result.getHoverName();
+    }
+
+    /** Keeps the stars and the favorites row in sync with the offers, the scroll and the favorites list. */
+    private void vtp$updateFavorites() {
+        if (!VillagerTrading.CONFIG.showFavorites) {
+            return;
+        }
+        MerchantOffers offers = this.menu.getOffers();
+        int size = offers == null ? 0 : offers.size();
+        List<String> favs = new ArrayList<>(VillagerTrading.CONFIG.favoriteTrades);
+        List<String> keys = size == 0 ? List.of() : vtp$keys(offers);
+        for (int row = 0; row < vtp$stars.size(); row++) {
+            Button star = vtp$stars.get(row);
+            int idx = scrollOff + row;
+            star.visible = idx < size;
+            if (star.visible) {
+                boolean fav = favs.contains(keys.get(idx));
+                star.setMessage(Component.literal(fav ? "\u2605" : "\u2606"));
+                star.setTooltip(Tooltip.create(Component.translatable(fav ? "villagertradingplus.favorite.remove" : "villagertradingplus.favorite.add")));
+            }
+        }
+        List<Integer> matches = FavoriteTrades.matches(favs, keys);
+        if (matches.size() > 8) {
+            matches = matches.subList(0, 8);
+        }
+        String signature = size + ":" + matches + ":" + favs.hashCode();
+        if (!signature.equals(vtp$favSignature)) {
+            vtp$favSignature = signature;
+            for (Button old : vtp$favButtons) {
+                this.removeWidget(old);
+            }
+            vtp$favButtons.clear();
+            vtp$favIndexes = new ArrayList<>(matches);
+            for (int i = 0; i < matches.size(); i++) {
+                int idx = matches.get(i);
+                Button fav = Button.builder(vtp$offerLabel(offers.get(idx)), button -> vtp$selectFavorite(idx))
+                        .bounds(this.leftPos + 5 + (i % 2) * 90, vtp$favRowY + (i / 2) * 22, 88, 20)
+                        .tooltip(Tooltip.create(Component.translatable("villagertradingplus.favorite.select")))
+                        .build();
+                vtp$favButtons.add(fav);
+                this.addRenderableWidget(fav);
+            }
+        }
+        // Mark the selected favorite.
+        for (int i = 0; i < vtp$favButtons.size(); i++) {
+            Button fav = vtp$favButtons.get(i);
+            int idx = vtp$favIndexes.get(i);
+            Component label = vtp$offerLabel(offers.get(idx));
+            fav.setMessage(idx == shopItem ? Component.literal("> ").append(label) : label);
+        }
+    }
+
+    /** Select a favorite like clicking its row (no trade); x1 / x9 / x27 then act on it. */
+    private void vtp$selectFavorite(int index) {
+        MerchantOffers offers = this.menu.getOffers();
+        if (offers == null || index < 0 || index >= offers.size()) {
+            return;
+        }
+        // Scroll it into the visible list so the selection can be seen.
+        if (index < scrollOff || index >= scrollOff + 7) {
+            scrollOff = Math.max(0, Math.min(index, offers.size() - 7));
+        }
+        this.shopItem = index;
+        this.postButtonClick();
     }
 
     /** One of our own buttons (not a trade offer button). */
     private boolean vtp$isOwnButton(GuiEventListener child) {
-        return child == vtp$retryButton || vtp$bulkButtons.contains(child);
+        return child == vtp$retryButton || vtp$bulkButtons.contains(child)
+                || vtp$stars.contains(child) || vtp$favButtons.contains(child);
     }
 
     /**
@@ -288,6 +436,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         super.containerTick();
         Minecraft mc = Minecraft.getInstance();
         ((AutoTrade) this).beginTick();
+        vtp$updateFavorites();
         vtp$continueStack();
         if (vtp$retry.isActive()) {
             if (!VillagerTrading.CONFIG.enabled || mc.hasControlDown()) {

@@ -82,6 +82,10 @@ final class ClothConfigScreen {
         general.addEntry(entries.startBooleanToggle(label("showBulkButtons"), config.showBulkButtons)
                 .setDefaultValue(true)
                 .setSaveConsumer(v -> config.showBulkButtons = v).build());
+        general.addEntry(entries.startBooleanToggle(label("showFavorites"), config.showFavorites)
+                .setDefaultValue(true)
+                .setTooltip(label("showFavorites.tooltip"))
+                .setSaveConsumer(v -> config.showFavorites = v).build());
         general.addEntry(entries.startBooleanToggle(label("allowBulkTrade"), config.allowBulkTrade)
                 .setDefaultValue(true)
                 .setTooltip(label("allowBulkTrade.tooltip"))

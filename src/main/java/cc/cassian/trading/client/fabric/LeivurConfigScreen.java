@@ -45,6 +45,8 @@ final class LeivurConfigScreen {
                 .integer(label("serverTradesPerTick"), () -> c.serverTradesPerTick, v -> c.serverTradesPerTick = v, 48, 1, 2048)
                 .tooltip(label("serverTradesPerTick.tooltip"))
                 .toggle(label("showBulkButtons"), () -> c.showBulkButtons, v -> c.showBulkButtons = v, true)
+                .toggle(label("showFavorites"), () -> c.showFavorites, v -> c.showFavorites = v, true)
+                .tooltip(label("showFavorites.tooltip"))
                 .toggle(label("allowBulkTrade"), () -> c.allowBulkTrade, v -> c.allowBulkTrade = v, true)
                 .tooltip(label("allowBulkTrade.tooltip"))
                 .toggle(label("dropKeyDropsResult"), () -> c.dropKeyDropsResult, v -> c.dropKeyDropsResult = v, true)

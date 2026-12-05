@@ -32,5 +32,10 @@
   "villagertradingplus.config.bulkTradesPerTick": "Bulk speed (trades per tick)",
   "villagertradingplus.config.bulkTradesPerTick.tooltip": "How many trades per tick you ask the server to do for x9 / x27. The server can lower it. 2048 makes even x27 almost instant, at the cost of a short lag spike.",
   "villagertradingplus.config.serverMaxTradesPerTick": "Server: max trades per tick",
-  "villagertradingplus.config.serverMaxTradesPerTick.tooltip": "Server side safety cap: no player can ask for more trades per tick than this. Raise it to allow near instant x27."
+  "villagertradingplus.config.serverMaxTradesPerTick.tooltip": "Server side safety cap: no player can ask for more trades per tick than this. Raise it to allow near instant x27.",
+  "villagertradingplus.config.showFavorites": "Show favorite trades",
+  "villagertradingplus.config.showFavorites.tooltip": "Star trades in the villager window. Favorited trades the villager has get a quick-select button.",
+  "villagertradingplus.favorite.add": "Favorite this trade",
+  "villagertradingplus.favorite.remove": "Remove from favorites",
+  "villagertradingplus.favorite.select": "Select this favorite trade (then use x1 / x9 / x27)"
 }

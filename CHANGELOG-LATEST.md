@@ -1,4 +1,5 @@
 ### Added
+- Favorite trades: a star next to each trade in the villager window. Favorited trades the villager has get a quick-select button under x1 / x9 / x27 (it only selects; then use x1 / x9 / x27). Option: `showFavorites`.
 - Adjustable bulk speed: `bulkTradesPerTick` (1-2048, default 48) in Mod Menu is sent with the x9 / x27 request, and the server clamps it to `serverMaxTradesPerTick` (default 256, the owner's safety cap). Set both to 2048 for a near instant x27 (1728 trades took about 14 ms in a test). Older servers keep working: the new request is a separate packet.
 - Ranges raised for the client fallback: `maxTradesPerTick` up to 2048, `maxPacketsPerTick` up to 2000 (defaults unchanged).
 - x1 / x9 / x27 buttons to buy that many stacks of the selected offer. With the mod on the server it is a single packet handled server side; otherwise a slower client fallback.

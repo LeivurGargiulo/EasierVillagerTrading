@@ -2,6 +2,7 @@ package cc.cassian.trading.config;
 
 import folk.sisby.kaleido.api.WrappedConfig;
 import folk.sisby.kaleido.lib.quiltconfig.api.annotations.Comment;
+import folk.sisby.kaleido.lib.quiltconfig.api.values.ValueList;
 
 public class ModConfig extends WrappedConfig {
 
@@ -59,6 +60,12 @@ public class ModConfig extends WrappedConfig {
 
     @Comment("Show the x1 / x9 / x27 buttons that buy that many stacks of the selected offer.")
     public boolean showBulkButtons = true;
+
+    @Comment("Show the favorite trade stars next to the trade list, and a quick-select row for favorited trades the villager has.")
+    public boolean showFavorites = true;
+
+    @Comment("Favorited trades (managed by the stars in the trading screen; no need to edit by hand).")
+    public ValueList<String> favoriteTrades = ValueList.create("");
 
     @Comment("Server side: allow players to buy several stacks at once with the bulk buttons.")
     public boolean allowBulkTrade = true;
