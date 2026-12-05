@@ -77,7 +77,7 @@ public class ModConfig extends WrappedConfig {
     @Comment("inventory are turned into emeralds (the minimum number of blocks) so the trade goes through.")
     public boolean decompressEmeraldBlocks = true;
 
-    @Comment("Same for other costs (iron, gold, diamond, lapis, redstone, coal, netherite, wheat, slime, dried kelp):")
+    @Comment("Same for the items listed in config/villagertrading-decraft.json (iron by default):")
     @Comment("when short, their storage blocks in your inventory are turned into items so the trade goes through.")
     public boolean decompressMaterialBlocks = true;
 

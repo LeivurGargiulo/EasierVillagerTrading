@@ -1,6 +1,7 @@
 package cc.cassian.trading.network;
 
 import cc.cassian.trading.VillagerTrading;
+import cc.cassian.trading.config.DecraftConfig;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.player.Inventory;
@@ -23,26 +24,28 @@ public final class EmeraldBlocks {
      * @return how many blocks to convert: 0 if no conversion is needed, -1 if the blocks cannot cover the shortage
      */
     public static int blocksToConvert(int required, int emeraldsHave, int blocksHave) {
-        int missing = required - emeraldsHave;
+        return blocksToConvert(required, emeraldsHave, blocksHave, PER_BLOCK);
+    }
+
+    /** Same, for a block that gives {@code per} items. */
+    public static int blocksToConvert(int required, int have, int blocksHave, int per) {
+        int missing = required - have;
         if (missing <= 0) return 0;
-        int blocks = (missing + PER_BLOCK - 1) / PER_BLOCK;
+        int blocks = (missing + per - 1) / per;
         return blocks <= blocksHave ? blocks : -1;
     }
 
-    /** Storage block of a material (1 block = 9 items) or null. */
+    /** Storage block of a material (emerald, or what {@code villagertrading-decraft.json} lists) or null. */
     public static Item blockOf(Item base) {
         if (base == Items.EMERALD) return Items.EMERALD_BLOCK;
-        if (base == Items.IRON_INGOT) return Items.IRON_BLOCK;
-        if (base == Items.GOLD_INGOT) return Items.GOLD_BLOCK;
-        if (base == Items.DIAMOND) return Items.DIAMOND_BLOCK;
-        if (base == Items.LAPIS_LAZULI) return Items.LAPIS_BLOCK;
-        if (base == Items.REDSTONE) return Items.REDSTONE_BLOCK;
-        if (base == Items.COAL) return Items.COAL_BLOCK;
-        if (base == Items.NETHERITE_INGOT) return Items.NETHERITE_BLOCK;
-        if (base == Items.WHEAT) return Items.HAY_BLOCK;
-        if (base == Items.SLIME_BALL) return Items.SLIME_BLOCK;
-        if (base == Items.DRIED_KELP) return Items.DRIED_KELP_BLOCK;
-        return null;
+        DecraftConfig.Entry e = DecraftConfig.get(base);
+        return e == null ? null : e.block();
+    }
+
+    /** How many items one block of this material gives. */
+    public static int perOf(Item base) {
+        DecraftConfig.Entry e = base == Items.EMERALD ? null : DecraftConfig.get(base);
+        return e == null ? PER_BLOCK : e.per();
     }
 
     /** Is un-crafting this material allowed by the config? Emeralds and other materials have separate toggles. */
@@ -75,7 +78,8 @@ public final class EmeraldBlocks {
                 if (s.is(base)) have += s.getCount();
                 else if (s.is(block)) blocks += s.getCount();
             }
-            int n = blocksToConvert(e.getValue(), have, blocks);
+            int per = perOf(base);
+            int n = blocksToConvert(e.getValue(), have, blocks, per);
             if (n <= 0) continue;
             int left = n;
             for (int i = 35; i >= 0 && left > 0; i--) { // take from the end so the hotbar keeps its blocks last
@@ -86,7 +90,7 @@ public final class EmeraldBlocks {
                 left -= take;
                 if (s.isEmpty()) inv.setItem(i, ItemStack.EMPTY);
             }
-            if (left != 0 || !addAll(inv, base, n * PER_BLOCK)) {
+            if (left != 0 || !addAll(inv, base, n * per)) {
                 restore(inv, snapshot);
                 return false;
             }

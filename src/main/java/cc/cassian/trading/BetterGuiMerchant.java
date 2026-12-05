@@ -179,7 +179,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
                 if (in.is(cost.getItem())) have += in.getCount();
                 else if (in.is(block)) blocks += in.getCount();
             }
-            if (EmeraldBlocks.blocksToConvert(cost.getCount(), have, blocks) <= 0) {
+            if (EmeraldBlocks.blocksToConvert(cost.getCount(), have, blocks, EmeraldBlocks.perOf(cost.getItem())) <= 0) {
                 return false;
             }
             needed = true;

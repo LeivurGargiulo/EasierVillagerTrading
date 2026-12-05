@@ -325,6 +325,14 @@ public final class BulkTradeSelfTest implements ModInitializer {
         check("stack: iron conserved (" + count(s.player(), Items.IRON_INGOT) + "/" + count(s.player(), Items.IRON_BLOCK) + ")",
                 count(s.player(), Items.IRON_INGOT) + 9 * count(s.player(), Items.IRON_BLOCK) == valueBefore - 256);
 
+        // Only iron is un-crafted by default: gold blocks never pay a trade.
+        s = open(server, 0, new ItemCost(Items.GOLD_INGOT, 4), new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(new ItemStack(Items.GOLD_BLOCK, 3));
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("gold is not in the decraft file: nothing happened (" + count(s.player(), Items.GOLD_BLOCK) + ")",
+                count(s.player(), Items.GOLD_BLOCK) == 3 && count(s.player(), Items.EMERALD) == 0);
+
         // Compress off: emeralds stay loose.
         cfg.compressEmeraldBlocks = false;
         s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
