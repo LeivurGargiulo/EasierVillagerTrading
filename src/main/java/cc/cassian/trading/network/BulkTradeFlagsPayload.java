@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
  */
 public record BulkTradeFlagsPayload(int offerIndex, int stacks, int tradesPerTick, boolean drop) implements CustomPacketPayload {
     public static final Type<BulkTradeFlagsPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(VillagerTrading.MOD_ID, "bulk_trade_flags"));
+            new Type<>(Identifier.fromNamespaceAndPath(VillagerTrading.MOD_ID, "bulk_trade_flags_v2"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BulkTradeFlagsPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, BulkTradeFlagsPayload::offerIndex,

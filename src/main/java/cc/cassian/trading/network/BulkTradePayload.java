@@ -11,7 +11,7 @@ import net.minecraft.resources.Identifier;
 /** Client to server: buy {@code stacks} stacks of offer {@code offerIndex} in the open merchant screen. */
 public record BulkTradePayload(int offerIndex, int stacks) implements CustomPacketPayload {
     public static final Type<BulkTradePayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(VillagerTrading.MOD_ID, "bulk_trade"));
+            new Type<>(Identifier.fromNamespaceAndPath(VillagerTrading.MOD_ID, "bulk_trade_v2"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BulkTradePayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, BulkTradePayload::offerIndex,

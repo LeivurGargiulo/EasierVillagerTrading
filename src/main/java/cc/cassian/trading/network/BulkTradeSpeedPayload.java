@@ -14,7 +14,7 @@ import net.minecraft.resources.Identifier;
  */
 public record BulkTradeSpeedPayload(int offerIndex, int stacks, int tradesPerTick) implements CustomPacketPayload {
     public static final Type<BulkTradeSpeedPayload> TYPE =
-            new Type<>(Identifier.fromNamespaceAndPath(VillagerTrading.MOD_ID, "bulk_trade_speed"));
+            new Type<>(Identifier.fromNamespaceAndPath(VillagerTrading.MOD_ID, "bulk_trade_speed_v2"));
 
     public static final StreamCodec<RegistryFriendlyByteBuf, BulkTradeSpeedPayload> CODEC = StreamCodec.composite(
             ByteBufCodecs.VAR_INT, BulkTradeSpeedPayload::offerIndex,
