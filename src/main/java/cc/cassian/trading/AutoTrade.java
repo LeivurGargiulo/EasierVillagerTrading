@@ -29,6 +29,15 @@ public interface AutoTrade {
     /** True while the drop key is held (results are thrown on the ground, so the client path must be used). */
     boolean isDropHeld();
 
+    /** Call at the start of every client tick: resets the per-tick packet budget. */
+    void beginTick();
+
+    /** Count packets sent outside {@link #trade} (select / slot clicks) against this tick's budget. */
+    void notePackets(int count);
+
+    /** True if the last {@link #trade} call stopped because this tick's packet budget ran out. */
+    boolean budgetExhausted();
+
     /** How many trades the last {@link #trade} call actually did. */
     int lastTradeCount();
 

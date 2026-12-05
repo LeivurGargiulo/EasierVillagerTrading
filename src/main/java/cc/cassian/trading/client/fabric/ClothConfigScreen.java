@@ -62,6 +62,14 @@ final class ClothConfigScreen {
                 .setDefaultValue(8)
                 .setTooltip(label("maxTradesPerTick.tooltip"))
                 .setSaveConsumer(v -> config.maxTradesPerTick = v).build());
+        general.addEntry(entries.startIntSlider(label("maxPacketsPerTick"), config.maxPacketsPerTick, 6, 100)
+                .setDefaultValue(20)
+                .setTooltip(label("maxPacketsPerTick.tooltip"))
+                .setSaveConsumer(v -> config.maxPacketsPerTick = v).build());
+        general.addEntry(entries.startIntSlider(label("serverTradesPerTick"), config.serverTradesPerTick, 1, 256)
+                .setDefaultValue(48)
+                .setTooltip(label("serverTradesPerTick.tooltip"))
+                .setSaveConsumer(v -> config.serverTradesPerTick = v).build());
         general.addEntry(entries.startBooleanToggle(label("showBulkButtons"), config.showBulkButtons)
                 .setDefaultValue(true)
                 .setSaveConsumer(v -> config.showBulkButtons = v).build());

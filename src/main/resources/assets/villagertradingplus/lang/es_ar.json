@@ -24,5 +24,9 @@
   "villagertradingplus.config.showBulkButtons": "Mostrar botones x1 / x9 / x27",
   "villagertradingplus.config.allowBulkTrade": "Permitir trades en masa (servidor)",
   "villagertradingplus.config.allowBulkTrade.tooltip": "En un servidor o en un mundo propio: deja comprar varios stacks de una. Necesita el mod en el servidor.",
-  "villagertradingplus.bulk.tooltip": "Comprar %s stack(s) del trade seleccionado"
+  "villagertradingplus.bulk.tooltip": "Comprar %s stack(s) del trade seleccionado",
+  "villagertradingplus.config.maxPacketsPerTick": "Máx. packets de click por tick",
+  "villagertradingplus.config.maxPacketsPerTick.tooltip": "Tope de packets que el cliente manda por tick al tradear. 20 ticks = 1 segundo. Menos es más suave para el servidor.",
+  "villagertradingplus.config.serverTradesPerTick": "Servidor: trades por tick (en masa)",
+  "villagertradingplus.config.serverTradesPerTick.tooltip": "Del lado del servidor. Máximo de trades por tick en un pedido en masa, así los pedidos grandes se reparten en unos ticks."
 }

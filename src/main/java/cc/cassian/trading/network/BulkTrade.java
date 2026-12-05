@@ -1,8 +1,11 @@
 package cc.cassian.trading.network;
 
 import cc.cassian.trading.VillagerTrading;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
@@ -10,65 +13,113 @@ import net.minecraft.world.item.trading.MerchantOffer;
 import net.minecraft.world.item.trading.MerchantOffers;
 
 /**
- * Server side of a bulk trade: buys several stacks of one offer in a single go, through the vanilla
- * {@link MerchantMenu} paths, so xp, reputation, uses and sounds behave exactly like normal trades.
+ * Server side of a bulk trade: buys several stacks of one offer, through the vanilla {@link MerchantMenu}
+ * paths, so xp, reputation, uses and sounds behave exactly like normal trades.
+ *
+ * <p>A request only queues a job. {@link #tickJobs()} runs once per server tick and does at most
+ * {@code serverTradesPerTick} trades per player, so one big request is spread over several ticks
+ * instead of stalling the server, and a player can never have more than one job running.
  */
 public final class BulkTrade {
-    /** Ticks between two accepted requests from the same player. */
-    private static final int COOLDOWN_TICKS = 2;
-    private static final Map<ServerPlayer, Integer> LAST_REQUEST = new WeakHashMap<>();
+    private static final int MAX_TRADES_PER_TICK_LIMIT = 256;
+    private static final Map<ServerPlayer, Job> JOBS = new HashMap<>();
 
     private BulkTrade() {}
 
-    /** Forget the cooldown of a player (used by the headless self test). */
-    public static void clearCooldown(ServerPlayer player) {
-        LAST_REQUEST.remove(player);
+    private static final class Job {
+        final MerchantMenu menu;
+        final int offerIndex;
+        final int targetItems;
+        int tradesLeft;
+        int boughtItems = 0;
+
+        Job(MerchantMenu menu, int offerIndex, int targetItems, int tradesLeft) {
+            this.menu = menu;
+            this.offerIndex = offerIndex;
+            this.targetItems = targetItems;
+            this.tradesLeft = tradesLeft;
+        }
     }
 
-    /** @return the number of trades done. */
-    public static int perform(ServerPlayer player, int offerIndex, int stacks) {
+    /** Queue a bulk trade. @return true if it was accepted (valid, and the player has no job running). */
+    public static boolean request(ServerPlayer player, int offerIndex, int stacks) {
         if (!VillagerTrading.CONFIG.allowBulkTrade || !BulkTradePlan.validStacks(stacks)) {
-            return 0;
+            return false;
         }
-        if (!(player.containerMenu instanceof MerchantMenu menu)) {
-            return 0;
+        if (JOBS.containsKey(player) || !(player.containerMenu instanceof MerchantMenu menu) || !menu.stillValid(player)) {
+            return false;
         }
         MerchantOffers offers = menu.getOffers();
         if (offers == null || offerIndex < 0 || offerIndex >= offers.size()) {
-            return 0;
+            return false;
         }
-        int now = player.level().getServer().getTickCount();
-        Integer last = LAST_REQUEST.get(player);
-        if (last != null && now - last < COOLDOWN_TICKS) {
-            return 0;
+        ItemStack result = offers.get(offerIndex).getResult();
+        JOBS.put(player, new Job(menu, offerIndex,
+                BulkTradePlan.targetItems(stacks, result.getMaxStackSize()),
+                BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount())));
+        return true;
+    }
+
+    public static boolean hasJob(ServerPlayer player) {
+        return JOBS.containsKey(player);
+    }
+
+    /** Drop every queued job (used on shutdown and by the self test). */
+    public static void clearJobs() {
+        JOBS.clear();
+    }
+
+    /** Run one tick of every job. Call once per server tick. */
+    public static void tickJobs() {
+        if (JOBS.isEmpty()) {
+            return;
         }
-        LAST_REQUEST.put(player, now);
+        int perTick = Math.max(1, Math.min(MAX_TRADES_PER_TICK_LIMIT, VillagerTrading.CONFIG.serverTradesPerTick));
+        List<ServerPlayer> finished = new ArrayList<>();
+        for (Iterator<Map.Entry<ServerPlayer, Job>> it = JOBS.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<ServerPlayer, Job> entry = it.next();
+            ServerPlayer player = entry.getKey();
+            Job job = entry.getValue();
+            // The player left, closed the screen or walked away: just stop.
+            if (player.isRemoved() || player.containerMenu != job.menu || !job.menu.stillValid(player)) {
+                it.remove();
+                continue;
+            }
+            if (!step(player, job, perTick)) {
+                giveBackInputs(player, job.menu);
+                finished.add(player);
+            }
+            job.menu.broadcastChanges();
+        }
+        finished.forEach(JOBS::remove);
+    }
 
-        MerchantOffer offer = offers.get(offerIndex);
-        ItemStack result = offer.getResult();
-        int target = BulkTradePlan.targetItems(stacks, result.getMaxStackSize());
-        int maxTrades = BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount());
-
-        giveBackInputs(player, menu);
-        int bought = 0;
-        int trades = 0;
-        while (trades < maxTrades && bought < target && !offer.isOutOfStock()) {
-            menu.setSelectionHint(offerIndex);
-            menu.tryMoveItems(offerIndex);
+    /** Do up to {@code maxTrades} trades of the job. @return true if the job should keep going. */
+    private static boolean step(ServerPlayer player, Job job, int maxTrades) {
+        MerchantMenu menu = job.menu;
+        MerchantOffers offers = menu.getOffers();
+        if (offers == null || job.offerIndex >= offers.size()) {
+            return false;
+        }
+        MerchantOffer offer = offers.get(job.offerIndex);
+        for (int i = 0; i < maxTrades; i++) {
+            if (job.tradesLeft <= 0 || job.boughtItems >= job.targetItems || offer.isOutOfStock()) {
+                return false;
+            }
+            menu.setSelectionHint(job.offerIndex);
+            menu.tryMoveItems(job.offerIndex);
             ItemStack out = menu.getSlot(2).getItem();
             if (out.isEmpty()) {
-                break; // not enough cost items
+                return false; // not enough cost items
             }
             int count = out.getCount();
             if (menu.quickMoveStack(player, 2).isEmpty()) {
-                break; // no room for the result
+                return false; // no room for the result
             }
-            bought += count;
-            trades++;
+            job.boughtItems += count;
+            job.tradesLeft--;
         }
-        giveBackInputs(player, menu);
-        menu.broadcastChanges();
-        return trades;
+        return job.tradesLeft > 0 && job.boughtItems < job.targetItems;
     }
 
     /** Move whatever sits in the two payment slots back into the inventory. */

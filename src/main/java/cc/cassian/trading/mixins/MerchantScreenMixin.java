@@ -160,10 +160,14 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             return;
         }
         // Return what the vanilla auto-fill put into the input slots (only if there is something to move).
+        AutoTrade trader = (AutoTrade) this;
+        trader.notePackets(1); // the select packet vanilla just sent
         if (!this.menu.getSlot(0).getItem().isEmpty()) {
+            trader.notePackets(1);
             this.slotClicked(null, 0, 0, QUICK_MOVE);
         }
         if (!this.menu.getSlot(1).getItem().isEmpty()) {
+            trader.notePackets(1);
             this.slotClicked(null, 1, 0, QUICK_MOVE);
         }
         vtp$trade();
@@ -198,7 +202,8 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         int done = trader.lastTradeCount();
         vtp$stackRemaining -= done;
         // Nothing done means we are waiting for the server to catch up; don't wait forever.
-        vtp$stackIdleTicks = done == 0 ? vtp$stackIdleTicks + 1 : 0;
+        // (Running out of packet budget is not the server being slow.)
+        vtp$stackIdleTicks = done == 0 && !trader.budgetExhausted() ? vtp$stackIdleTicks + 1 : 0;
         if (result != AutoTrade.Result.TRADED) {
             vtp$stackRemaining = 0;
         }
@@ -282,6 +287,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     protected void containerTick() {
         super.containerTick();
         Minecraft mc = Minecraft.getInstance();
+        ((AutoTrade) this).beginTick();
         vtp$continueStack();
         if (vtp$retry.isActive()) {
             if (!VillagerTrading.CONFIG.enabled || mc.hasControlDown()) {

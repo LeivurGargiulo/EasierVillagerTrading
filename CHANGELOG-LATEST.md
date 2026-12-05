@@ -21,6 +21,9 @@
 - Fabric builds for 26.x now target Java 25.
 
 ### Fixed
+- Hard cap on click packets per tick on the client (`maxPacketsPerTick`, default 20), so trading can never flood a server. `maxTradesPerTick` still applies on top.
+- Server side bulk trades are queued and spread over ticks (`serverTradesPerTick`, default 48 trades per tick, one job per player). Closing the screen or walking away cancels the job.
+- Trades with a single cost item no longer send two pointless slot clicks each.
 - Far fewer packets: no re-select packet or input-slot shuffling when repeating the same offer, and the useless dummy SWAP click after every trade is gone.
 - Mouse buttons are matched with `InputConstants` instead of hardcoded numbers, so left/right click work on 26.2+ (where left is 1 and right is 3).
 - No more crash when trading with a villager that has no offers.

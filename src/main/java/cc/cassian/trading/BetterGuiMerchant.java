@@ -5,7 +5,6 @@
  */
 package cc.cassian.trading;
 
-import cc.cassian.trading.config.ModConfig;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -29,11 +28,8 @@ import net.minecraft.world.item.trading.MerchantOffers;
  */
 public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     
-    private int frames;     //DEBUG
-    
     public BetterGuiMerchant (MerchantMenu handler, Inventory inv, Component title) {
         super(handler, inv, title);
-        frames=0; //DEBUG
     }
     
     /** True while the drop key is held on this screen. */
@@ -71,6 +67,25 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     }
 
     private int lastTradeCount = 0;
+    /** Click packets sent this tick, and whether the last trade() call was cut short by the budget. */
+    private final PacketBudget budget = new PacketBudget();
+    private boolean budgetExhausted = false;
+
+    @Override
+    public void beginTick() {
+        budget.reset();
+    }
+
+    @Override
+    public void notePackets(int count) {
+        budget.spend(count);
+    }
+
+    @Override
+    public boolean budgetExhausted() {
+        return budgetExhausted;
+    }
+
 
     @Override
     public int lastTradeCount() {
@@ -90,6 +105,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     @Override
     public Result trade(int tradeIndex, int limit) {
         lastTradeCount = 0;
+        budgetExhausted = false;
         
         MerchantOffers trades=menu.getOffers();
         if (trades == null || tradeIndex < 0 || tradeIndex >= trades.size()) {
@@ -111,6 +127,11 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         &&  inputSlotsAreEmpty()
         &&  hasEnoughItemsInInventory(recipe)
         &&  (dropping || canReceiveOutput(recipe.getResult()))) {
+            // Never send more than the packet budget per tick. A single plain click always gets its one trade.
+            if (budget.exhausted(VillagerTrading.CONFIG.maxPacketsPerTick) && !(limit == ONE && done == 0)) {
+                budgetExhausted = true;
+                break;
+            }
             transact(recipe, dropping);
             lastTradeCount++;
             if (++done >= maxTrades) {
@@ -185,6 +206,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         if (dropResult) {
             // Pick the result up and throw it out of the window.
             slotClick(2);
+            budget.spend(1);
             this.slotClicked(null, -999, 0, PICKUP);
         } else {
             getslot(2, recipe.getResult(), putback0, putback1);
@@ -208,6 +230,9 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
      * after the transaction. May be -1 if nothing needs to be put back.
      */
     private int fillSlot(int slot, ItemStack stack) {
+        if (stack.isEmpty()) {
+            return -1; // no second cost: nothing to move (this used to send two pointless clicks)
+        }
         int remaining=stack.getCount();
         for (int i=menu.slots.size()-36; i<menu.slots.size(); i++) {
             ItemStack invstack=menu.getSlot(i).getItem();
@@ -281,7 +306,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     }
     
     private void slotClick(int slot) {
-        // System.out.println("Clicking slot "+slot);
+        budget.spend(1);
         this.slotClicked(null, slot, 0, PICKUP);
     }
 }

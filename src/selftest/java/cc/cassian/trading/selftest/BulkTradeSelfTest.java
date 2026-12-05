@@ -62,7 +62,7 @@ public final class BulkTradeSelfTest implements ModInitializer {
     private Setup open(MinecraftServer server, int emeralds, int maxUses) {
         ServerLevel level = server.overworld();
         ServerPlayer player = FakePlayer.get(level);
-        BulkTrade.clearCooldown(player);
+        BulkTrade.clearJobs();
         player.getInventory().clearContent();
         player.getInventory().add(new ItemStack(Items.EMERALD, 0)); // no-op, keeps the API warm
         int remaining = emeralds;
@@ -84,39 +84,76 @@ public final class BulkTradeSelfTest implements ModInitializer {
         return new Setup(player, offer);
     }
 
+    /** Run the queued job to the end, ticking like the server does. @return the number of ticks it took. */
+    private static int drain(ServerPlayer player) {
+        int ticks = 0;
+        while (BulkTrade.hasJob(player) && ticks < 10_000) {
+            BulkTrade.tickJobs();
+            ticks++;
+        }
+        return ticks;
+    }
+
     private void run(MinecraftServer server) {
         System.out.println("== bulk trade self test ==");
+        int perTick = cc.cassian.trading.VillagerTrading.CONFIG.serverTradesPerTick;
 
+        // 9 stacks, spread over ticks.
         Setup s = open(server, 640, 100000);
         check("menu is a MerchantMenu", s.player().containerMenu instanceof MerchantMenu);
-        int trades = BulkTrade.perform(s.player(), 0, 9);
-        check("9 stacks: 576 trades done (" + trades + ")", trades == 576);
+        check("request accepted", BulkTrade.request(s.player(), 0, 9));
+        check("a second request while one is running is refused", !BulkTrade.request(s.player(), 0, 9));
+        BulkTrade.tickJobs();
+        int afterOneTick = count(s.player(), Items.WHEAT);
+        check("one tick does at most serverTradesPerTick trades (" + afterOneTick + " <= " + perTick + ")",
+                afterOneTick > 0 && afterOneTick <= perTick);
+        int ticks = 1 + drain(s.player());
+        int expectedTicks = (576 + perTick - 1) / perTick;
+        check("9 stacks spread over " + expectedTicks + " ticks (" + ticks + ")", ticks >= expectedTicks && ticks <= expectedTicks + 1);
         check("9 stacks: 576 wheat in inventory (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 576);
         check("9 stacks: 64 emeralds left (" + count(s.player(), Items.EMERALD) + ")", count(s.player(), Items.EMERALD) == 64);
         check("offer uses went up (" + s.offer().getUses() + ")", s.offer().getUses() == 576);
         check("payment slots empty", s.player().containerMenu.getSlot(0).getItem().isEmpty()
                 && s.player().containerMenu.getSlot(1).getItem().isEmpty());
+        check("job is gone", !BulkTrade.hasJob(s.player()));
+
+        // 27 stacks: the hard cap on trades per request.
+        s = open(server, 4000, 100000);
+        check("27 stacks accepted", BulkTrade.request(s.player(), 0, 27));
+        ticks = drain(s.player());
+        check("27 stacks: 1728 wheat (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 1728);
+        check("27 stacks never does more than " + perTick + " trades a tick (" + ticks + " ticks)",
+                ticks >= (1728 + perTick - 1) / perTick);
 
         // Not enough emeralds: stops cleanly after using what it has.
         s = open(server, 10, 100000);
-        trades = BulkTrade.perform(s.player(), 0, 1);
-        check("short on emeralds: 10 trades (" + trades + ")", trades == 10);
-        check("short on emeralds: nothing left over in the input slots", s.player().containerMenu.getSlot(0).getItem().isEmpty());
+        BulkTrade.request(s.player(), 0, 1);
+        drain(s.player());
+        check("short on emeralds: 10 wheat (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 10);
+        check("short on emeralds: nothing left in the input slots", s.player().containerMenu.getSlot(0).getItem().isEmpty());
 
         // Out of stock: stops after maxUses.
         s = open(server, 640, 5);
-        trades = BulkTrade.perform(s.player(), 0, 9);
-        check("out of stock: 5 trades (" + trades + ")", trades == 5);
+        BulkTrade.request(s.player(), 0, 9);
+        drain(s.player());
+        check("out of stock: 5 wheat (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 5);
 
-        // Cooldown: a second request in the same tick is ignored.
+        // Closing the menu cancels the job.
         s = open(server, 640, 100000);
-        check("first request works", BulkTrade.perform(s.player(), 0, 1) == 64);
-        check("immediate second request hits the cooldown", BulkTrade.perform(s.player(), 0, 1) == 0);
+        BulkTrade.request(s.player(), 0, 9);
+        BulkTrade.tickJobs();
+        s.player().containerMenu = s.player().inventoryMenu;
+        BulkTrade.tickJobs();
+        check("closing the screen cancels the job", !BulkTrade.hasJob(s.player()));
+        int wheat = count(s.player(), Items.WHEAT);
+        BulkTrade.tickJobs();
+        check("nothing more is traded after closing (" + wheat + ")", count(s.player(), Items.WHEAT) == wheat);
 
         // Invalid requests are ignored, and never throw.
         s = open(server, 64, 100000);
-        check("bad stack count ignored", BulkTrade.perform(s.player(), 0, 5) == 0);
-        check("bad offer index ignored", BulkTrade.perform(s.player(), 7, 1) == 0);
-        check("negative offer index ignored", BulkTrade.perform(s.player(), -1, 1) == 0);
+        check("bad stack count refused", !BulkTrade.request(s.player(), 0, 5));
+        check("bad offer index refused", !BulkTrade.request(s.player(), 7, 1));
+        check("negative offer index refused", !BulkTrade.request(s.player(), -1, 1));
+        BulkTrade.clearJobs();
     }
 }
