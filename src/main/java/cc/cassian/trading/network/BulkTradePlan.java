@@ -7,7 +7,23 @@ public final class BulkTradePlan {
     /** Hard cap on trades done for one request: 27 stacks of a result that comes 1 per trade. */
     public static final int MAX_TRADES = 27 * 64;
 
+    /** Absolute upper bound for any trades-per-tick setting (a full 27-stack request is 1728 trades). */
+    public static final int ABSOLUTE_MAX_TRADES_PER_TICK = 2048;
+
     private BulkTradePlan() {}
+
+    /**
+     * Trades per tick a server will actually do for a request.
+     *
+     * @param requested the speed the client asked for (0 = no preference, an older client)
+     * @param serverDefault the server's own default speed, used when nothing was requested
+     * @param serverCeiling the most the server owner allows, whatever the client asks for
+     */
+    public static int effectiveTradesPerTick(int requested, int serverDefault, int serverCeiling) {
+        int ceiling = Math.max(1, Math.min(ABSOLUTE_MAX_TRADES_PER_TICK, serverCeiling));
+        int wanted = requested > 0 ? requested : serverDefault;
+        return Math.max(1, Math.min(ceiling, wanted));
+    }
 
     public static boolean validStacks(int stacks) {
         for (int allowed : ALLOWED_STACKS) {

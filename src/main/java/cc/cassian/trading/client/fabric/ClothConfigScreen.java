@@ -58,15 +58,23 @@ final class ClothConfigScreen {
                 .setMin(0)
                 .setTooltip(label("retryOutOfStockTimeoutTicks.tooltip"))
                 .setSaveConsumer(v -> config.retryOutOfStockTimeoutTicks = v).build());
-        general.addEntry(entries.startIntSlider(label("maxTradesPerTick"), config.maxTradesPerTick, 1, 64)
+        general.addEntry(entries.startIntSlider(label("maxTradesPerTick"), config.maxTradesPerTick, 1, 2048)
                 .setDefaultValue(8)
                 .setTooltip(label("maxTradesPerTick.tooltip"))
                 .setSaveConsumer(v -> config.maxTradesPerTick = v).build());
-        general.addEntry(entries.startIntSlider(label("maxPacketsPerTick"), config.maxPacketsPerTick, 6, 100)
+        general.addEntry(entries.startIntSlider(label("maxPacketsPerTick"), config.maxPacketsPerTick, 6, 2000)
                 .setDefaultValue(20)
                 .setTooltip(label("maxPacketsPerTick.tooltip"))
                 .setSaveConsumer(v -> config.maxPacketsPerTick = v).build());
-        general.addEntry(entries.startIntSlider(label("serverTradesPerTick"), config.serverTradesPerTick, 1, 256)
+        general.addEntry(entries.startIntSlider(label("bulkTradesPerTick"), config.bulkTradesPerTick, 1, 2048)
+                .setDefaultValue(48)
+                .setTooltip(label("bulkTradesPerTick.tooltip"))
+                .setSaveConsumer(v -> config.bulkTradesPerTick = v).build());
+        general.addEntry(entries.startIntSlider(label("serverMaxTradesPerTick"), config.serverMaxTradesPerTick, 1, 2048)
+                .setDefaultValue(256)
+                .setTooltip(label("serverMaxTradesPerTick.tooltip"))
+                .setSaveConsumer(v -> config.serverMaxTradesPerTick = v).build());
+        general.addEntry(entries.startIntSlider(label("serverTradesPerTick"), config.serverTradesPerTick, 1, 2048)
                 .setDefaultValue(48)
                 .setTooltip(label("serverTradesPerTick.tooltip"))
                 .setSaveConsumer(v -> config.serverTradesPerTick = v).build());

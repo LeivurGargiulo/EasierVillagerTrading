@@ -122,7 +122,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             return; // nothing selected / no offers
         }
         if (!trader.isDropHeld() && BulkTradeClient.available()) {
-            BulkTradeClient.send(shopItem, stacks);
+            BulkTradeClient.send(shopItem, stacks, VillagerTrading.CONFIG.bulkTradesPerTick);
             vtp$selectedOnServer = shopItem;
             return;
         }

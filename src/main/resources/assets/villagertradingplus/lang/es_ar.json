@@ -20,7 +20,7 @@
   "villagertradingplus.config.holdStartDelayTicks": "Demora para empezar a repetir (ticks)",
   "villagertradingplus.config.holdStartDelayTicks.tooltip": "Cuánto tenés que mantener apretado un trade antes de que empiece a repetir. 0 = enseguida.",
   "villagertradingplus.config.maxTradesPerTick": "Máximo de trades por tick",
-  "villagertradingplus.config.maxTradesPerTick.tooltip": "Limita cuántos trades se mandan al servidor por tick. Menos es más suave para el servidor; los batches grandes tardan unos ticks más.",
+  "villagertradingplus.config.maxTradesPerTick.tooltip": "Plan B del cliente (servidor sin el mod): máximo de trades por tick. Más es más rápido pero manda muchos más packets; el tope de packets sigue aplicando.",
   "villagertradingplus.config.showBulkButtons": "Mostrar botones x1 / x9 / x27",
   "villagertradingplus.config.allowBulkTrade": "Permitir trades en masa (servidor)",
   "villagertradingplus.config.allowBulkTrade.tooltip": "En un servidor o en un mundo propio: deja comprar varios stacks de una. Necesita el mod en el servidor.",
@@ -28,5 +28,9 @@
   "villagertradingplus.config.maxPacketsPerTick": "Máx. packets de click por tick",
   "villagertradingplus.config.maxPacketsPerTick.tooltip": "Tope de packets que el cliente manda por tick al tradear. 20 ticks = 1 segundo. Menos es más suave para el servidor.",
   "villagertradingplus.config.serverTradesPerTick": "Servidor: trades por tick (en masa)",
-  "villagertradingplus.config.serverTradesPerTick.tooltip": "Del lado del servidor. Máximo de trades por tick en un pedido en masa, así los pedidos grandes se reparten en unos ticks."
+  "villagertradingplus.config.serverTradesPerTick.tooltip": "Del lado del servidor. Máximo de trades por tick en un pedido en masa, así los pedidos grandes se reparten en unos ticks.",
+  "villagertradingplus.config.bulkTradesPerTick": "Velocidad en masa (trades por tick)",
+  "villagertradingplus.config.bulkTradesPerTick.tooltip": "Cuántos trades por tick le pedís al servidor en x9 / x27. El servidor puede bajarlo. 2048 hace que hasta x27 sea casi instantáneo, con un pico de lag corto.",
+  "villagertradingplus.config.serverMaxTradesPerTick": "Servidor: máx. trades por tick",
+  "villagertradingplus.config.serverMaxTradesPerTick.tooltip": "Tope de seguridad del servidor: nadie puede pedir más trades por tick que esto. Subilo para permitir x27 casi instantáneo."
 }

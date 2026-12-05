@@ -42,12 +42,20 @@ public class ModConfig extends WrappedConfig {
     @Comment("batches (Shift + click, Retry) from flooding it. Bigger batches just continue over the next ticks.")
     public int maxTradesPerTick = 8;
 
+    @Comment("Client side: how many trades per tick you ask the server to do for a x9 / x27 request.")
+    @Comment("The server may lower it (see serverMaxTradesPerTick). 2048 makes even x27 happen in a single tick.")
+    public int bulkTradesPerTick = 48;
+
     @Comment("Hard cap on the click packets the client sends per tick while trading (20 ticks = 1 second).")
     @Comment("The default 20 is 400 packets per second at most. Lower is gentler on the server, higher is faster.")
     public int maxPacketsPerTick = 20;
 
-    @Comment("Server side: most trades done per tick for one bulk request (1-256). Big requests take a few ticks.")
+    @Comment("Server side: trades per tick for a bulk request when the client does not ask for a speed (1-2048).")
     public int serverTradesPerTick = 48;
+
+    @Comment("Server side: the most trades per tick any player may ask for (1-2048). This is the server owner's safety cap.")
+    @Comment("Raise it (e.g. 2048) if you want x27 to be almost instant; the cost is a short lag spike on the server.")
+    public int serverMaxTradesPerTick = 256;
 
     @Comment("Show the x1 / x9 / x27 buttons that buy that many stacks of the selected offer.")
     public boolean showBulkButtons = true;

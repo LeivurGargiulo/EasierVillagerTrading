@@ -3,7 +3,7 @@ package cc.cassian.trading;
 /** Counts click packets sent in the current client tick, so trading can never flood the server. */
 public final class PacketBudget {
     public static final int MIN_LIMIT = 6;
-    public static final int MAX_LIMIT = 100;
+    public static final int MAX_LIMIT = 2000;
 
     private int spent = 0;
 

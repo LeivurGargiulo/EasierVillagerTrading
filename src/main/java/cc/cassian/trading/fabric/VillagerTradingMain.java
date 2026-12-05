@@ -4,6 +4,7 @@ package cc.cassian.trading.fabric;
 import cc.cassian.trading.VillagerTrading;
 import cc.cassian.trading.network.BulkTrade;
 import cc.cassian.trading.network.BulkTradePayload;
+import cc.cassian.trading.network.BulkTradeSpeedPayload;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -22,6 +23,14 @@ public final class VillagerTradingMain implements ModInitializer {
         *///?}
         ServerPlayNetworking.registerGlobalReceiver(BulkTradePayload.TYPE, (payload, context) ->
                 BulkTrade.request(context.player(), payload.offerIndex(), payload.stacks()));
+        // Newer packet: the client also says how fast it wants the trades done.
+        //? if >26 {
+        PayloadTypeRegistry.serverboundPlay().register(BulkTradeSpeedPayload.TYPE, BulkTradeSpeedPayload.CODEC);
+        //?} else {
+        /*PayloadTypeRegistry.playC2S().register(BulkTradeSpeedPayload.TYPE, BulkTradeSpeedPayload.CODEC);
+        *///?}
+        ServerPlayNetworking.registerGlobalReceiver(BulkTradeSpeedPayload.TYPE, (payload, context) ->
+                BulkTrade.request(context.player(), payload.offerIndex(), payload.stacks(), payload.tradesPerTick()));
         ServerTickEvents.END_SERVER_TICK.register(server -> BulkTrade.tickJobs());
         ServerLifecycleEvents.SERVER_STOPPING.register(server -> BulkTrade.clearJobs());
         VillagerTrading.init();

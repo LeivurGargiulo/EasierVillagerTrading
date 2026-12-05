@@ -20,7 +20,7 @@
   "villagertradingplus.config.holdStartDelayTicks": "Hold start delay (ticks)",
   "villagertradingplus.config.holdStartDelayTicks.tooltip": "How long you must hold a trade before it starts repeating. 0 = right away.",
   "villagertradingplus.config.maxTradesPerTick": "Max trades per tick",
-  "villagertradingplus.config.maxTradesPerTick.tooltip": "Limits how many trades are sent to the server each tick. Lower is gentler on the server; bigger batches just take a few ticks longer.",
+  "villagertradingplus.config.maxTradesPerTick.tooltip": "Client fallback (server without the mod): most trades per tick. Higher is faster but sends many more packets; the packet cap still applies.",
   "villagertradingplus.config.showBulkButtons": "Show x1 / x9 / x27 buttons",
   "villagertradingplus.config.allowBulkTrade": "Allow bulk trades (server)",
   "villagertradingplus.config.allowBulkTrade.tooltip": "On a server or in singleplayer: lets players buy several stacks at once. Needs the mod on the server.",
@@ -28,5 +28,9 @@
   "villagertradingplus.config.maxPacketsPerTick": "Max click packets per tick",
   "villagertradingplus.config.maxPacketsPerTick.tooltip": "Hard cap on the packets the client sends per tick while trading. 20 ticks = 1 second. Lower is gentler on the server.",
   "villagertradingplus.config.serverTradesPerTick": "Server: trades per tick (bulk)",
-  "villagertradingplus.config.serverTradesPerTick.tooltip": "Server side. Most trades done per tick for a bulk request, so big requests are spread over a few ticks."
+  "villagertradingplus.config.serverTradesPerTick.tooltip": "Server side. Most trades done per tick for a bulk request, so big requests are spread over a few ticks.",
+  "villagertradingplus.config.bulkTradesPerTick": "Bulk speed (trades per tick)",
+  "villagertradingplus.config.bulkTradesPerTick.tooltip": "How many trades per tick you ask the server to do for x9 / x27. The server can lower it. 2048 makes even x27 almost instant, at the cost of a short lag spike.",
+  "villagertradingplus.config.serverMaxTradesPerTick": "Server: max trades per tick",
+  "villagertradingplus.config.serverMaxTradesPerTick.tooltip": "Server side safety cap: no player can ask for more trades per tick than this. Raise it to allow near instant x27."
 }

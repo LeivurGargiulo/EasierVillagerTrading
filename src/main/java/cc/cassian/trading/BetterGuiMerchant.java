@@ -5,6 +5,7 @@
  */
 package cc.cassian.trading;
 
+import cc.cassian.trading.network.BulkTradePlan;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -120,7 +121,7 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
                 ? AutoTrade.tradesForStack(recipe.getResult().getMaxStackSize(), recipe.getResult().getCount())
                 : limit;
         // Cap the packets sent in one tick; bigger batches continue on the next ticks.
-        maxTrades = Math.min(maxTrades, Math.max(1, Math.min(64, VillagerTrading.CONFIG.maxTradesPerTick)));
+        maxTrades = Math.min(maxTrades, Math.max(1, Math.min(BulkTradePlan.ABSOLUTE_MAX_TRADES_PER_TICK, VillagerTrading.CONFIG.maxTradesPerTick)));
         int done = 0;
         while (!recipe.isOutOfStock()
         && minecraft.player.containerMenu.getCarried().isEmpty()

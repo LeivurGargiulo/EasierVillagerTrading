@@ -17,11 +17,10 @@ import net.minecraft.world.item.trading.MerchantOffers;
  * paths, so xp, reputation, uses and sounds behave exactly like normal trades.
  *
  * <p>A request only queues a job. {@link #tickJobs()} runs once per server tick and does at most
- * {@code serverTradesPerTick} trades per player, so one big request is spread over several ticks
+ * the job's trades-per-tick (client request clamped to the server ceiling) per player, so one big request is spread over several ticks
  * instead of stalling the server, and a player can never have more than one job running.
  */
 public final class BulkTrade {
-    private static final int MAX_TRADES_PER_TICK_LIMIT = 256;
     private static final Map<ServerPlayer, Job> JOBS = new HashMap<>();
 
     private BulkTrade() {}
@@ -30,19 +29,31 @@ public final class BulkTrade {
         final MerchantMenu menu;
         final int offerIndex;
         final int targetItems;
+        final int tradesPerTick;
         int tradesLeft;
         int boughtItems = 0;
 
-        Job(MerchantMenu menu, int offerIndex, int targetItems, int tradesLeft) {
+        Job(MerchantMenu menu, int offerIndex, int targetItems, int tradesLeft, int tradesPerTick) {
             this.menu = menu;
             this.offerIndex = offerIndex;
             this.targetItems = targetItems;
             this.tradesLeft = tradesLeft;
+            this.tradesPerTick = tradesPerTick;
         }
     }
 
-    /** Queue a bulk trade. @return true if it was accepted (valid, and the player has no job running). */
+    /** Queue a bulk trade at the server's default speed. */
     public static boolean request(ServerPlayer player, int offerIndex, int stacks) {
+        return request(player, offerIndex, stacks, 0);
+    }
+
+    /**
+     * Queue a bulk trade.
+     *
+     * @param requestedPerTick the speed the client asked for (0 = no preference); clamped to {@code serverMaxTradesPerTick}
+     * @return true if it was accepted (valid, and the player has no job running)
+     */
+    public static boolean request(ServerPlayer player, int offerIndex, int stacks, int requestedPerTick) {
         if (!VillagerTrading.CONFIG.allowBulkTrade || !BulkTradePlan.validStacks(stacks)) {
             return false;
         }
@@ -56,7 +67,9 @@ public final class BulkTrade {
         ItemStack result = offers.get(offerIndex).getResult();
         JOBS.put(player, new Job(menu, offerIndex,
                 BulkTradePlan.targetItems(stacks, result.getMaxStackSize()),
-                BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount())));
+                BulkTradePlan.tradesNeeded(stacks, result.getMaxStackSize(), result.getCount()),
+                BulkTradePlan.effectiveTradesPerTick(requestedPerTick,
+                        VillagerTrading.CONFIG.serverTradesPerTick, VillagerTrading.CONFIG.serverMaxTradesPerTick)));
         return true;
     }
 
@@ -74,7 +87,6 @@ public final class BulkTrade {
         if (JOBS.isEmpty()) {
             return;
         }
-        int perTick = Math.max(1, Math.min(MAX_TRADES_PER_TICK_LIMIT, VillagerTrading.CONFIG.serverTradesPerTick));
         List<ServerPlayer> finished = new ArrayList<>();
         for (Iterator<Map.Entry<ServerPlayer, Job>> it = JOBS.entrySet().iterator(); it.hasNext(); ) {
             Map.Entry<ServerPlayer, Job> entry = it.next();
@@ -85,7 +97,7 @@ public final class BulkTrade {
                 it.remove();
                 continue;
             }
-            if (!step(player, job, perTick)) {
+            if (!step(player, job, job.tradesPerTick)) {
                 giveBackInputs(player, job.menu);
                 finished.add(player);
             }

@@ -125,6 +125,29 @@ public final class BulkTradeSelfTest implements ModInitializer {
         check("27 stacks never does more than " + perTick + " trades a tick (" + ticks + " ticks)",
                 ticks >= (1728 + perTick - 1) / perTick);
 
+        // The client can ask for more speed, but never beyond the server ceiling.
+        var cfg = cc.cassian.trading.VillagerTrading.CONFIG;
+        int oldCeiling = cfg.serverMaxTradesPerTick;
+        cfg.serverMaxTradesPerTick = 100;
+        s = open(server, 4000, 100000);
+        check("fast request accepted", BulkTrade.request(s.player(), 0, 27, 2048));
+        BulkTrade.tickJobs();
+        check("asking for 2048 per tick with a ceiling of 100 does 100 (" + count(s.player(), Items.WHEAT) + ")",
+                count(s.player(), Items.WHEAT) == 100);
+        drain(s.player());
+
+        // With the ceiling raised, x27 can be done in a single tick. Time it, to see the cost of "instant".
+        cfg.serverMaxTradesPerTick = 2048;
+        s = open(server, 4000, 100000);
+        check("instant request accepted", BulkTrade.request(s.player(), 0, 27, 2048));
+        long start = System.nanoTime();
+        BulkTrade.tickJobs();
+        long ms = (System.nanoTime() - start) / 1_000_000;
+        System.out.println("  info 1728 trades in a single tick took " + ms + " ms (a tick is 50 ms)");
+        check("x27 done in one tick (" + count(s.player(), Items.WHEAT) + ")", count(s.player(), Items.WHEAT) == 1728);
+        check("job finished in that one tick", !BulkTrade.hasJob(s.player()));
+        cfg.serverMaxTradesPerTick = oldCeiling;
+
         // Not enough emeralds: stops cleanly after using what it has.
         s = open(server, 10, 100000);
         BulkTrade.request(s.player(), 0, 1);

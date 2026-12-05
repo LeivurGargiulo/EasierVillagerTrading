@@ -41,4 +41,28 @@ class BulkTradePlanTest {
     void zeroCountIsTreatedAsOne() {
         assertEquals(64, BulkTradePlan.tradesNeeded(1, 64, 0));
     }
+
+    @Test
+    void clientSpeedIsClampedToTheServerCeiling() {
+        assertEquals(256, BulkTradePlan.effectiveTradesPerTick(2048, 48, 256));
+        assertEquals(100, BulkTradePlan.effectiveTradesPerTick(100, 48, 256));
+    }
+
+    @Test
+    void noRequestUsesTheServerDefault() {
+        assertEquals(48, BulkTradePlan.effectiveTradesPerTick(0, 48, 256));
+        assertEquals(10, BulkTradePlan.effectiveTradesPerTick(0, 48, 10));
+    }
+
+    @Test
+    void instantNeedsTheCeilingRaised() {
+        assertEquals(2048, BulkTradePlan.effectiveTradesPerTick(2048, 48, 2048));
+        assertEquals(2048, BulkTradePlan.effectiveTradesPerTick(2048, 48, 100000));
+    }
+
+    @Test
+    void speedIsAlwaysAtLeastOne() {
+        assertEquals(1, BulkTradePlan.effectiveTradesPerTick(-5, -5, -5));
+        assertEquals(1, BulkTradePlan.effectiveTradesPerTick(0, 0, 0));
+    }
 }
