@@ -61,6 +61,11 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
         super.removed();
     }
 
+    @Override
+    public boolean isDropHeld() {
+        return dropping();
+    }
+
     private boolean dropping() {
         return dropKeyDown && VillagerTrading.CONFIG.dropKeyDropsResult;
     }

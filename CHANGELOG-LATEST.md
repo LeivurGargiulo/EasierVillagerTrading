@@ -1,4 +1,7 @@
 ### Added
+- x1 / x9 / x27 buttons to buy that many stacks of the selected offer. With the mod on the server it is a single packet handled server side; otherwise a slower client fallback.
+- `showBulkButtons` (client) and `allowBulkTrade` (server) options.
+- The mod now also loads on dedicated servers.
 - Settings screen for Mod Menu + Cloth Config (Fabric).
 - Left click now trades too. Left and right click can each be toggled in the config.
 - Retry button on the trading screen: keeps trading the selected offer until nothing more can be traded. Out of stock does not stop it (configurable timeout).
@@ -12,6 +15,7 @@
 - `maxTradesPerTick` (1-64, default 8): big batches (Shift + click, Retry) are spread over ticks instead of one burst.
 
 ### Changed
+- Retry now runs at the same speed as holding Shift on a trade (one stack per repeat, continued every tick). Its first attempt is immediate.
 - A click trades once. Retry trades whole batches per attempt. Hold-to-repeat is optional and off by default.
 - Shift + right click retry was replaced by the Retry button.
 - Fabric builds for 26.x now target Java 25.

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "id": "villager_trading_plus_selftest",
+  "version": "1.0.0",
+  "name": "Villager Trading Plus self test",
+  "environment": "server",
+  "entrypoints": {
+    "main": ["cc.cassian.trading.selftest.BulkTradeSelfTest"]
+  },
+  "depends": {
+    "villager_trading_plus": "*"
+  }
+}

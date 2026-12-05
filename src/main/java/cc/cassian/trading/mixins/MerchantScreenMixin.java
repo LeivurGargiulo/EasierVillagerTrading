@@ -8,9 +8,12 @@ package cc.cassian.trading.mixins;
 import cc.cassian.trading.AutoTrade;
 import cc.cassian.trading.RetryState;
 import cc.cassian.trading.VillagerTrading;
+import cc.cassian.trading.client.BulkTradeClient;
+import cc.cassian.trading.network.BulkTradePlan;
 import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
@@ -23,6 +26,8 @@ import static net.minecraft.world.inventory.ContainerInput.QUICK_MOVE;
 /*import static net.minecraft.world.inventory.ClickType.QUICK_MOVE;
 *///?}
 import net.minecraft.world.inventory.MerchantMenu;
+import java.util.ArrayList;
+import java.util.List;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -54,10 +59,14 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     /** Trades still owed for a Shift + click stack, spread over several ticks. */
     private int vtp$stackRemaining = 0;
     private int vtp$stackIdleTicks = 0;
+    /** How many stacks the current STACK press is after (1 for Shift + click, 9 / 27 for the bulk fallback). */
+    private int vtp$stackMultiplier = 1;
 
     /** Retry button: keeps trading the selected offer until nothing more can be traded. */
     private final RetryState vtp$retry = new RetryState();
     private Button vtp$retryButton = null;
+    /** The x1 / x9 / x27 buttons. */
+    private final List<Button> vtp$bulkButtons = new ArrayList<>();
     private AutoTrade.Result vtp$lastResult = AutoTrade.Result.TRADED;
 
     public MerchantScreenMixin(MerchantMenu merchantContainer_1, Inventory playerInventory_1, Component text_1) {
@@ -65,20 +74,68 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     }
 
     @Inject(method="init", at=@At("RETURN"))
-    private void vtp$addRetryButton(CallbackInfo ci) {
+    private void vtp$addButtons(CallbackInfo ci) {
         vtp$retryButton = null;
-        if (!VillagerTrading.CONFIG.showRetryButton) {
+        vtp$bulkButtons.clear();
+        int y = this.topPos + this.imageHeight + 2;
+        if (VillagerTrading.CONFIG.showRetryButton) {
+            vtp$retryButton = Button.builder(vtp$retryLabel(), button -> {
+                if (vtp$retry.isActive()) {
+                    vtp$retry.stop();
+                } else if (VillagerTrading.CONFIG.enabled) {
+                    vtp$retry.start(shopItem);
+                }
+                button.setMessage(vtp$retryLabel());
+            }).bounds(this.leftPos + 5, y, 88, 20).build();
+            this.addRenderableWidget(vtp$retryButton);
+            y += 22;
+        }
+        if (VillagerTrading.CONFIG.showBulkButtons) {
+            int x = this.leftPos + 5;
+            for (int stacks : BulkTradePlan.ALLOWED_STACKS) {
+                Button bulk = Button.builder(Component.literal("x" + stacks), button -> vtp$bulkTrade(stacks))
+                        .bounds(x, y, 28, 20)
+                        .tooltip(Tooltip.create(Component.translatable("villagertradingplus.bulk.tooltip", stacks)))
+                        .build();
+                vtp$bulkButtons.add(bulk);
+                this.addRenderableWidget(bulk);
+                x += 30;
+            }
+        }
+    }
+
+    /** One of our own buttons (not a trade offer button). */
+    private boolean vtp$isOwnButton(GuiEventListener child) {
+        return child == vtp$retryButton || vtp$bulkButtons.contains(child);
+    }
+
+    /**
+     * Buy {@code stacks} stacks of the selected offer. With this mod on the server it is one packet;
+     * otherwise (or while dropping, which only the client path supports) it is the slower client stack engine.
+     */
+    private void vtp$bulkTrade(int stacks) {
+        if (!VillagerTrading.CONFIG.enabled || Minecraft.getInstance().hasControlDown()) {
             return;
         }
-        vtp$retryButton = Button.builder(vtp$retryLabel(), button -> {
-            if (vtp$retry.isActive()) {
-                vtp$retry.stop();
-            } else if (VillagerTrading.CONFIG.enabled) {
-                vtp$retry.start(shopItem);
-            }
-            button.setMessage(vtp$retryLabel());
-        }).bounds(this.leftPos + 5, this.topPos + this.imageHeight + 2, 88, 20).build();
-        this.addRenderableWidget(vtp$retryButton);
+        AutoTrade trader = (AutoTrade) this;
+        if (trader.stackTrades(shopItem) <= 0) {
+            return; // nothing selected / no offers
+        }
+        if (!trader.isDropHeld() && BulkTradeClient.available()) {
+            BulkTradeClient.send(shopItem, stacks);
+            vtp$selectedOnServer = shopItem;
+            return;
+        }
+        vtp$rightClickTrade = true;
+        vtp$tradeLimit = AutoTrade.STACK;
+        vtp$stackMultiplier = stacks;
+        try {
+            this.postButtonClick();
+        } finally {
+            vtp$rightClickTrade = false;
+            vtp$tradeLimit = AutoTrade.ONE;
+            vtp$stackMultiplier = 1;
+        }
     }
 
     private Component vtp$retryLabel() {
@@ -117,7 +174,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
         AutoTrade trader = (AutoTrade) this;
         vtp$stackRemaining = 0;
         if (vtp$tradeLimit == AutoTrade.STACK) {
-            int total = trader.stackTrades(shopItem);
+            int total = trader.stackTrades(shopItem) * vtp$stackMultiplier;
             vtp$lastResult = trader.trade(shopItem, total);
             vtp$stackRemaining = vtp$lastResult == AutoTrade.Result.TRADED ? total - trader.lastTradeCount() : 0;
             vtp$stackIdleTicks = 0;
@@ -158,7 +215,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             return;
         }
         for (GuiEventListener child : this.children()) {
-            if (child != vtp$retryButton && child instanceof Button button && button.active && button.visible
+            if (!vtp$isOwnButton(child) && child instanceof Button button && button.active && button.visible
                     && button.isMouseOver(event.x(), event.y())) {
                 vtp$press(button, event);
                 vtp$heldButton = button;
@@ -190,7 +247,9 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
     private AutoTrade.Result vtp$tradeSelected() {
         vtp$lastResult = AutoTrade.Result.TRADED;
         vtp$rightClickTrade = true;
-        vtp$tradeLimit = AutoTrade.ALL;
+        // Same engine as Shift + hold: one stack per attempt, continued every tick.
+        vtp$tradeLimit = AutoTrade.STACK;
+        vtp$stackMultiplier = 1;
         try {
             this.postButtonClick();
         } finally {
@@ -230,7 +289,7 @@ public abstract class MerchantScreenMixin extends AbstractContainerScreen<Mercha
             } else {
                 // Same speed setting as hold-to-repeat.
                 int delay = Math.max(1, Math.min(40, VillagerTrading.CONFIG.repeatDelayTicks));
-                if (vtp$retry.shouldTrade(shopItem, delay)) {
+                if (vtp$retry.shouldTrade(shopItem, delay, vtp$stackRemaining > 0)) {
                     vtp$retry.report(vtp$tradeSelected(), VillagerTrading.CONFIG.retryOutOfStockTimeoutTicks);
                 }
             }

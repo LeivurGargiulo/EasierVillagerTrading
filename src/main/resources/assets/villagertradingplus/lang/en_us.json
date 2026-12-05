@@ -20,5 +20,9 @@
   "villagertradingplus.config.holdStartDelayTicks": "Hold start delay (ticks)",
   "villagertradingplus.config.holdStartDelayTicks.tooltip": "How long you must hold a trade before it starts repeating. 0 = right away.",
   "villagertradingplus.config.maxTradesPerTick": "Max trades per tick",
-  "villagertradingplus.config.maxTradesPerTick.tooltip": "Limits how many trades are sent to the server each tick. Lower is gentler on the server; bigger batches just take a few ticks longer."
+  "villagertradingplus.config.maxTradesPerTick.tooltip": "Limits how many trades are sent to the server each tick. Lower is gentler on the server; bigger batches just take a few ticks longer.",
+  "villagertradingplus.config.showBulkButtons": "Show x1 / x9 / x27 buttons",
+  "villagertradingplus.config.allowBulkTrade": "Allow bulk trades (server)",
+  "villagertradingplus.config.allowBulkTrade.tooltip": "On a server or in singleplayer: lets players buy several stacks at once. Needs the mod on the server.",
+  "villagertradingplus.bulk.tooltip": "Buy %s stack(s) of the selected trade"
 }

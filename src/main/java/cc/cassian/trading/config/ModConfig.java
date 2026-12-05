@@ -42,6 +42,12 @@ public class ModConfig extends WrappedConfig {
     @Comment("batches (Shift + click, Retry) from flooding it. Bigger batches just continue over the next ticks.")
     public int maxTradesPerTick = 8;
 
+    @Comment("Show the x1 / x9 / x27 buttons that buy that many stacks of the selected offer.")
+    public boolean showBulkButtons = true;
+
+    @Comment("Server side: allow players to buy several stacks at once with the bulk buttons.")
+    public boolean allowBulkTrade = true;
+
     @Comment("Holding the drop key while trading drops the traded item on the ground instead of keeping it.")
     public boolean dropKeyDropsResult = true;
 }

@@ -62,6 +62,13 @@ final class ClothConfigScreen {
                 .setDefaultValue(8)
                 .setTooltip(label("maxTradesPerTick.tooltip"))
                 .setSaveConsumer(v -> config.maxTradesPerTick = v).build());
+        general.addEntry(entries.startBooleanToggle(label("showBulkButtons"), config.showBulkButtons)
+                .setDefaultValue(true)
+                .setSaveConsumer(v -> config.showBulkButtons = v).build());
+        general.addEntry(entries.startBooleanToggle(label("allowBulkTrade"), config.allowBulkTrade)
+                .setDefaultValue(true)
+                .setTooltip(label("allowBulkTrade.tooltip"))
+                .setSaveConsumer(v -> config.allowBulkTrade = v).build());
         general.addEntry(entries.startBooleanToggle(label("dropKeyDropsResult"), config.dropKeyDropsResult)
                 .setDefaultValue(true)
                 .setTooltip(label("dropKeyDropsResult.tooltip"))

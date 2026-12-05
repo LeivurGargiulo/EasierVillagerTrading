@@ -10,6 +10,8 @@ public final class RetryState {
     private int ticks;
     private int waitedTicks;
     private boolean waiting;
+    /** The first attempt after start() fires right away. */
+    private boolean immediate;
 
     public boolean isActive() {
         return active;
@@ -21,20 +23,33 @@ public final class RetryState {
         ticks = 0;
         waitedTicks = 0;
         waiting = false;
+        immediate = true;
     }
 
     public void stop() {
         active = false;
     }
 
-    /** Call once per tick. @return true if a trade should be attempted now. */
-    public boolean shouldTrade(int selectedOffer, int delayTicks) {
+    /**
+     * Call once per tick.
+     * @param busy a previous attempt is still being spread over ticks; wait for it without counting the tick.
+     * @return true if a trade should be attempted now.
+     */
+    public boolean shouldTrade(int selectedOffer, int delayTicks, boolean busy) {
         if (!active) {
             return false;
         }
         if (selectedOffer != offer) {
             stop();
             return false;
+        }
+        if (busy) {
+            return false;
+        }
+        if (immediate) {
+            immediate = false;
+            ticks = 0;
+            return true;
         }
         int interval = waiting ? WAIT_INTERVAL : Math.max(1, delayTicks);
         if (++ticks >= interval) {

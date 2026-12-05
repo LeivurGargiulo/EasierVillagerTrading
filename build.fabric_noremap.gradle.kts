@@ -157,6 +157,37 @@ loom.runs.named("server") {
     isIdeConfigGenerated = false
 }
 
+// Headless server self test for the bulk trade handler (26.3 only): ./gradlew :26.3-fabric:runSelfTest
+if (stonecutter.current.project == "26.3-fabric") {
+    val selftest = sourceSets.create("selftest")
+    selftest.compileClasspath += sourceSets.main.get().output + sourceSets.main.get().compileClasspath
+    selftest.runtimeClasspath += sourceSets.main.get().output + sourceSets.main.get().runtimeClasspath
+
+    loom {
+        mods {
+            register("villager_trading_plus") { sourceSet(sourceSets.main.get()) }
+            register("villager_trading_plus_selftest") { sourceSet(selftest) }
+        }
+        runs {
+            create("selfTest") {
+                server()
+                source(selftest)
+                runDir("build/selftest-run")
+                isIdeConfigGenerated = false
+            }
+        }
+    }
+
+    tasks.named("runSelfTest") {
+        doFirst {
+            val dir = layout.projectDirectory.dir("build/selftest-run").asFile
+            dir.mkdirs()
+            File(dir, "eula.txt").writeText("eula=true\n")
+            File(dir, "server.properties").writeText("online-mode=false\nserver-ip=127.0.0.1\nserver-port=25999\n")
+        }
+    }
+}
+
 java {
     withSourcesJar()
     sourceCompatibility = JavaVersion.VERSION_25

@@ -17,8 +17,11 @@
 },
   "license": "MIT",
   "icon": "assets/villagertradingplus/icon.png",
-  "environment": "client",
+  "environment": "*",
   "entrypoints": {
+    "main": [
+      "cc.cassian.trading.fabric.VillagerTradingMain"
+    ],
     "client": [
       "cc.cassian.trading.client.fabric.VillagerTradingFabric"
     ],

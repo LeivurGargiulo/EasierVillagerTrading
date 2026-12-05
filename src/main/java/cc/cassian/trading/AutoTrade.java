@@ -26,6 +26,9 @@ public interface AutoTrade {
         return Math.max(1, (maxStackSize + Math.max(1, resultCount) - 1) / Math.max(1, resultCount));
     }
 
+    /** True while the drop key is held (results are thrown on the ground, so the client path must be used). */
+    boolean isDropHeld();
+
     /** How many trades the last {@link #trade} call actually did. */
     int lastTradeCount();
 
