@@ -110,13 +110,19 @@ dependencies {
     implementation("folk.sisby:kaleido-config:${property("deps.kaleido")}")
     include("folk.sisby:kaleido-config:${property("deps.kaleido")}")
 
-    // Config screen: optional at runtime (fabric.mod.json "suggests"), so compile-only.
-    compileOnly("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+    // Config screen: LeivurUI (release jar in libs/, not committed) and Mod Menu are optional at runtime, so compile-only.
     compileOnly("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
-    // Dev runtime only (runClient); never shipped.
-    localRuntime("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
     localRuntime("com.terraformersmc:modmenu:${property("deps.modmenu_version")}") { isTransitive = false }
-
+    if (hasProperty("deps.leivurui")) {
+        val leivurui = files(rootProject.file("libs/leivurui-${property("deps.leivurui")}+${property("deps.minecraft")}.jar"))
+        compileOnly(leivurui)
+        localRuntime(leivurui)
+    }
+    // Nodes before 26.3 still use Cloth Config for the screen.
+    if (hasProperty("deps.cloth_version")) {
+        compileOnly("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+        localRuntime("me.shedaniel.cloth:cloth-config-fabric:${property("deps.cloth_version")}") { isTransitive = false }
+    }
 
     testImplementation(platform("org.junit:junit-bom:5.11.4"))
     testImplementation("org.junit.jupiter:junit-jupiter")

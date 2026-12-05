@@ -38,6 +38,9 @@
     "java": ">=21",
     "fabric-api": "*"
   },
+  "recommends": {
+    "leivurui": ">=0.2.0"
+  },
   "suggests": {
     "cloth-config": "*",
     "modmenu": "*"

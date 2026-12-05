@@ -1,5 +1,6 @@
 //? fabric {
-package cc.cassian.trading.client.fabric;
+//? if <26.3 {
+/*package cc.cassian.trading.client.fabric;
 
 import cc.cassian.trading.VillagerTrading;
 import cc.cassian.trading.config.ModConfig;
@@ -9,7 +10,7 @@ import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 
-/** Cloth Config screen for {@link ModConfig}. Never touch this class unless Cloth Config is loaded. */
+/^* Cloth Config screen for {@link ModConfig}. Never touch this class unless Cloth Config is loaded. ^/
 final class ClothConfigScreen {
 
     private static final String KEY = "villagertradingplus.config.";
@@ -97,4 +98,5 @@ final class ClothConfigScreen {
         return Component.translatable(KEY + key);
     }
 }
+*///?}
 //?}
