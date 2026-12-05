@@ -157,28 +157,34 @@ public class BetterGuiMerchant extends MerchantScreen implements AutoTrade {
     }
     
     /**
-     * True when the offer cannot be paid with the emeralds in the inventory but can with emerald blocks (9 per block),
-     * everything else it costs is there, and the server can do the conversion.
+     * True when the offer cannot be paid as is but can after un-crafting storage blocks (emerald, iron, gold...,
+     * 9 per block), and the server can do the conversion.
      */
     private boolean emeraldBlocksCoverShortage(MerchantOffer recipe) {
-        if (!VillagerTrading.CONFIG.decompressEmeraldBlocks || !BulkTradeClient.availableFlags()) {
+        if (!BulkTradeClient.availableFlags() || recipe.isOutOfStock()) {
             return false;
         }
-        ItemStack a = recipe.getCostA(), b = recipe.getCostB();
-        int need = (a.is(Items.EMERALD) ? a.getCount() : 0) + (b.is(Items.EMERALD) ? b.getCount() : 0);
-        if (need <= 0 || recipe.isOutOfStock()) {
-            return false;
+        boolean needed = false;
+        for (ItemStack cost : new ItemStack[]{recipe.getCostA(), recipe.getCostB()}) {
+            if (cost.isEmpty() || hasEnoughItemsInInventory(cost)) {
+                continue;
+            }
+            net.minecraft.world.item.Item block = EmeraldBlocks.blockOf(cost.getItem());
+            if (block == null || !EmeraldBlocks.decompressAllowed(cost.getItem())) {
+                return false;
+            }
+            int have = 0, blocks = 0;
+            for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
+                ItemStack in = menu.getSlot(i).getItem();
+                if (in.is(cost.getItem())) have += in.getCount();
+                else if (in.is(block)) blocks += in.getCount();
+            }
+            if (EmeraldBlocks.blocksToConvert(cost.getCount(), have, blocks) <= 0) {
+                return false;
+            }
+            needed = true;
         }
-        if ((!a.is(Items.EMERALD) && !hasEnoughItemsInInventory(a)) || (!b.is(Items.EMERALD) && !hasEnoughItemsInInventory(b))) {
-            return false;
-        }
-        int emeralds = 0, blocks = 0;
-        for (int i = menu.slots.size() - 36; i < menu.slots.size(); i++) {
-            ItemStack in = menu.getSlot(i).getItem();
-            if (in.is(Items.EMERALD)) emeralds += in.getCount();
-            else if (in.is(Items.EMERALD_BLOCK)) blocks += in.getCount();
-        }
-        return EmeraldBlocks.blocksToConvert(need, emeralds, blocks) > 0;
+        return needed;
     }
 
     private boolean inputSlotsAreEmpty() {

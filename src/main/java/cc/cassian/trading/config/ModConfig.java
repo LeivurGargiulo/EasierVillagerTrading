@@ -76,4 +76,12 @@ public class ModConfig extends WrappedConfig {
     @Comment("Server side (and client checks): when an offer costs emeralds and you are short, emerald blocks in your")
     @Comment("inventory are turned into emeralds (the minimum number of blocks) so the trade goes through.")
     public boolean decompressEmeraldBlocks = true;
+
+    @Comment("Same for other costs (iron, gold, diamond, lapis, redstone, coal, netherite, wheat, slime, dried kelp):")
+    @Comment("when short, their storage blocks in your inventory are turned into items so the trade goes through.")
+    public boolean decompressMaterialBlocks = true;
+
+    @Comment("Server side: when a bulk trade that pays out emeralds finishes, your loose emeralds are crafted back into")
+    @Comment("emerald blocks (nine per block, the remainder stays as emeralds).")
+    public boolean compressEmeraldBlocks = true;
 }

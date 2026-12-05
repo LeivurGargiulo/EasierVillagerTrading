@@ -25,7 +25,7 @@ public abstract class MerchantMenuMixin {
 
     @Inject(method = "tryMoveItems", at = @At("HEAD"))
     private void vtp$unCraftEmeraldBlocks(int index, CallbackInfo ci) {
-        if (!VillagerTrading.CONFIG.decompressEmeraldBlocks || !(trader.getTradingPlayer() instanceof ServerPlayer player)) {
+        if (!(VillagerTrading.CONFIG.decompressEmeraldBlocks || VillagerTrading.CONFIG.decompressMaterialBlocks) || !(trader.getTradingPlayer() instanceof ServerPlayer player)) {
             return;
         }
         MerchantOffers offers = getOffers();

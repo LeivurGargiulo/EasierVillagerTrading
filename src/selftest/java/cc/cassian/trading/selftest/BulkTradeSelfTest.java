@@ -61,6 +61,10 @@ public final class BulkTradeSelfTest implements ModInitializer {
     private record Setup(ServerPlayer player, MerchantOffer offer) {}
 
     private Setup open(MinecraftServer server, int emeralds, int maxUses) {
+        return open(server, emeralds, new ItemCost(Items.EMERALD, 1), new ItemStack(Items.WHEAT, 1), maxUses);
+    }
+
+    private Setup open(MinecraftServer server, int emeralds, ItemCost cost, ItemStack result, int maxUses) {
         ServerLevel level = server.overworld();
         ServerPlayer player = FakePlayer.get(level);
         BulkTrade.clearJobs();
@@ -74,7 +78,7 @@ public final class BulkTradeSelfTest implements ModInitializer {
             remaining -= n;
         }
         Villager villager = EntityTypes.VILLAGER.create(level, EntitySpawnReason.COMMAND);
-        MerchantOffer offer = new MerchantOffer(new ItemCost(Items.EMERALD, 1), new ItemStack(Items.WHEAT, 1), maxUses, 0, 0f);
+        MerchantOffer offer = new MerchantOffer(cost, result, maxUses, 0, 0f);
         // overrideOffers is a no-op on a server villager, so edit its live offer list.
         MerchantOffers offers = villager.getOffers();
         offers.clear();
@@ -182,6 +186,7 @@ public final class BulkTradeSelfTest implements ModInitializer {
         BulkTrade.clearJobs();
 
         blocksAndDrop(server);
+        materialsAndCompress(server);
     }
 
     /** Inventory with {@code emeralds} emeralds and {@code blocks} emerald blocks, trading 1 emerald -> 1 wheat. */
@@ -288,6 +293,73 @@ public final class BulkTradeSelfTest implements ModInitializer {
         drain(s.player());
         check("drop + blocks + one free slot: 64 wheat dropped (" + (dropped(server, s.player(), Items.WHEAT) - before) + ")",
                 dropped(server, s.player(), Items.WHEAT) - before == 64);
+        BulkTrade.clearJobs();
+    }
+
+    private static int totalValue(ServerPlayer p) {
+        return count(p, Items.EMERALD) + 9 * count(p, Items.EMERALD_BLOCK);
+    }
+
+    /** Selling iron: iron blocks are un-crafted to ingots, emeralds are crafted back into blocks at the end. */
+    private void materialsAndCompress(MinecraftServer server) {
+        System.out.println("== iron blocks -> ingots -> emeralds -> emerald blocks ==");
+        var cfg = cc.cassian.trading.VillagerTrading.CONFIG;
+        ItemCost iron = new ItemCost(Items.IRON_INGOT, 4);
+        // 3 iron blocks = 27 ingots; sell 4 per trade for 1 emerald each: 6 trades use 24, 3 ingots left, no blocks.
+        Setup s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(new ItemStack(Items.IRON_BLOCK, 3));
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("single: one trade done (" + count(s.player(), Items.EMERALD) + ")", count(s.player(), Items.EMERALD) == 1);
+        check("single: 1 block un-crafted (" + count(s.player(), Items.IRON_BLOCK) + "/" + count(s.player(), Items.IRON_INGOT) + ")",
+                count(s.player(), Items.IRON_BLOCK) == 2 && count(s.player(), Items.IRON_INGOT) == 5);
+
+        // A whole stack: 64 trades x 4 ingots = 256 ingots = 29 blocks (261, 5 left over). 64 emeralds -> 7 blocks + 1.
+        s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(new ItemStack(Items.IRON_BLOCK, 29));
+        int valueBefore = 29 * 9;
+        BulkTrade.request(s.player(), 0, 1);
+        drain(s.player());
+        check("stack: 7 emerald blocks + 1 emerald (" + count(s.player(), Items.EMERALD_BLOCK) + "/" + count(s.player(), Items.EMERALD) + ")",
+                count(s.player(), Items.EMERALD_BLOCK) == 7 && count(s.player(), Items.EMERALD) == 1);
+        check("stack: iron conserved (" + count(s.player(), Items.IRON_INGOT) + "/" + count(s.player(), Items.IRON_BLOCK) + ")",
+                count(s.player(), Items.IRON_INGOT) + 9 * count(s.player(), Items.IRON_BLOCK) == valueBefore - 256);
+
+        // Compress off: emeralds stay loose.
+        cfg.compressEmeraldBlocks = false;
+        s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(new ItemStack(Items.IRON_BLOCK, 29));
+        BulkTrade.request(s.player(), 0, 1);
+        drain(s.player());
+        check("compress off: 64 loose emeralds (" + count(s.player(), Items.EMERALD) + ")",
+                count(s.player(), Items.EMERALD) == 64 && count(s.player(), Items.EMERALD_BLOCK) == 0);
+        cfg.compressEmeraldBlocks = true;
+
+        // Material un-craft off: no trade.
+        cfg.decompressMaterialBlocks = false;
+        s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
+        s.player().getInventory().add(new ItemStack(Items.IRON_BLOCK, 3));
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("material off: nothing happened (" + count(s.player(), Items.IRON_BLOCK) + ")",
+                count(s.player(), Items.IRON_BLOCK) == 3 && count(s.player(), Items.EMERALD) == 0);
+        cfg.decompressMaterialBlocks = true;
+
+        // Paying emeralds for a result that is not emeralds never compresses what you hold.
+        s = open(server, 18, 100000);
+        BulkTrade.request(s.player(), 0, 0, 0, false, true);
+        drain(s.player());
+        check("emeralds spent: no compression (" + count(s.player(), Items.EMERALD_BLOCK) + ")", count(s.player(), Items.EMERALD_BLOCK) == 0);
+
+        // Compression with a full inventory and no room for the block: nothing is lost.
+        s = open(server, 0, iron, new ItemStack(Items.EMERALD, 1), 100000);
+        var inv = s.player().getInventory();
+        for (int i = 0; i < 34; i++) inv.setItem(i, new ItemStack(Items.STONE, 64));
+        inv.setItem(34, new ItemStack(Items.IRON_BLOCK, 10));
+        BulkTrade.request(s.player(), 0, 1);
+        drain(s.player());
+        int value = totalValue(s.player());
+        check("full inventory: emerald value kept (" + value + ")", value == count(s.player(), Items.EMERALD) + 9 * count(s.player(), Items.EMERALD_BLOCK) && value > 0);
         BulkTrade.clearJobs();
     }
 }

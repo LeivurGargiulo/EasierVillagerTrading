@@ -1,6 +1,8 @@
 package cc.cassian.trading.network;
 
+import cc.cassian.trading.VillagerTrading;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.MerchantMenu;
 import net.minecraft.world.item.ItemStack;
@@ -27,54 +29,114 @@ public final class EmeraldBlocks {
         return blocks <= blocksHave ? blocks : -1;
     }
 
-    /** Converts blocks for this offer if needed. @return true if it converted something. */
+    /** Storage block of a material (1 block = 9 items) or null. */
+    public static Item blockOf(Item base) {
+        if (base == Items.EMERALD) return Items.EMERALD_BLOCK;
+        if (base == Items.IRON_INGOT) return Items.IRON_BLOCK;
+        if (base == Items.GOLD_INGOT) return Items.GOLD_BLOCK;
+        if (base == Items.DIAMOND) return Items.DIAMOND_BLOCK;
+        if (base == Items.LAPIS_LAZULI) return Items.LAPIS_BLOCK;
+        if (base == Items.REDSTONE) return Items.REDSTONE_BLOCK;
+        if (base == Items.COAL) return Items.COAL_BLOCK;
+        if (base == Items.NETHERITE_INGOT) return Items.NETHERITE_BLOCK;
+        if (base == Items.WHEAT) return Items.HAY_BLOCK;
+        if (base == Items.SLIME_BALL) return Items.SLIME_BLOCK;
+        if (base == Items.DRIED_KELP) return Items.DRIED_KELP_BLOCK;
+        return null;
+    }
+
+    /** Is un-crafting this material allowed by the config? Emeralds and other materials have separate toggles. */
+    public static boolean decompressAllowed(Item base) {
+        return base == Items.EMERALD ? VillagerTrading.CONFIG.decompressEmeraldBlocks : VillagerTrading.CONFIG.decompressMaterialBlocks;
+    }
+
+    /**
+     * Converts blocks for this offer if needed: every cost item that has a storage block (iron, gold, emerald...)
+     * and is short gets the minimum number of blocks un-crafted. All or nothing across both costs.
+     * @return true if it converted something.
+     */
     public static boolean prepare(ServerPlayer player, MerchantMenu menu, MerchantOffer offer) {
-        int required = emeralds(offer.getCostA()) + emeralds(offer.getCostB());
-        if (required <= 0) return false;
         Inventory inv = player.getInventory();
-        int have = menu.getSlot(0).getItem().is(Items.EMERALD) ? menu.getSlot(0).getItem().getCount() : 0;
-        have += menu.getSlot(1).getItem().is(Items.EMERALD) ? menu.getSlot(1).getItem().getCount() : 0;
-        int blocks = 0;
-        for (int i = 0; i < 36; i++) {
-            ItemStack s = inv.getItem(i);
-            if (s.is(Items.EMERALD)) have += s.getCount();
-            else if (s.is(Items.EMERALD_BLOCK)) blocks += s.getCount();
+        java.util.Map<Item, Integer> required = new java.util.LinkedHashMap<>();
+        for (ItemStack cost : new ItemStack[]{offer.getCostA(), offer.getCostB()}) {
+            if (!cost.isEmpty() && blockOf(cost.getItem()) != null && decompressAllowed(cost.getItem())) required.merge(cost.getItem(), cost.getCount(), Integer::sum);
         }
-        int n = blocksToConvert(required, have, blocks);
-        if (n <= 0) return false;
+        if (required.isEmpty()) return false;
 
         ItemStack[] snapshot = new ItemStack[36];
         for (int i = 0; i < 36; i++) snapshot[i] = inv.getItem(i).copy();
+        boolean converted = false;
+        for (var e : required.entrySet()) {
+            Item base = e.getKey(), block = blockOf(base);
+            int have = 0, blocks = 0;
+            for (int slot = 0; slot <= 1; slot++) if (menu.getSlot(slot).getItem().is(base)) have += menu.getSlot(slot).getItem().getCount();
+            for (int i = 0; i < 36; i++) {
+                ItemStack s = inv.getItem(i);
+                if (s.is(base)) have += s.getCount();
+                else if (s.is(block)) blocks += s.getCount();
+            }
+            int n = blocksToConvert(e.getValue(), have, blocks);
+            if (n <= 0) continue;
+            int left = n;
+            for (int i = 35; i >= 0 && left > 0; i--) { // take from the end so the hotbar keeps its blocks last
+                ItemStack s = inv.getItem(i);
+                if (!s.is(block)) continue;
+                int take = Math.min(left, s.getCount());
+                s.shrink(take);
+                left -= take;
+                if (s.isEmpty()) inv.setItem(i, ItemStack.EMPTY);
+            }
+            if (left != 0 || !addAll(inv, base, n * PER_BLOCK)) {
+                restore(inv, snapshot);
+                return false;
+            }
+            converted = true;
+        }
+        if (converted) inv.setChanged();
+        return converted;
+    }
 
-        int left = n;
-        for (int i = 35; i >= 0 && left > 0; i--) { // take from the end so the hotbar keeps its blocks last
+    /**
+     * Crafts loose emeralds back into emerald blocks (nine per block, the remainder stays). All or nothing.
+     * @return number of blocks made
+     */
+    public static int compressEmeralds(ServerPlayer player) {
+        Inventory inv = player.getInventory();
+        int total = 0;
+        for (int i = 0; i < 36; i++) if (inv.getItem(i).is(Items.EMERALD)) total += inv.getItem(i).getCount();
+        int blocks = total / PER_BLOCK;
+        if (blocks <= 0) return 0;
+        ItemStack[] snapshot = new ItemStack[36];
+        for (int i = 0; i < 36; i++) snapshot[i] = inv.getItem(i).copy();
+        int left = blocks * PER_BLOCK;
+        for (int i = 35; i >= 0 && left > 0; i--) {
             ItemStack s = inv.getItem(i);
-            if (!s.is(Items.EMERALD_BLOCK)) continue;
+            if (!s.is(Items.EMERALD)) continue;
             int take = Math.min(left, s.getCount());
             s.shrink(take);
             left -= take;
             if (s.isEmpty()) inv.setItem(i, ItemStack.EMPTY);
         }
-        int toAdd = n * PER_BLOCK;
-        boolean fitted = left == 0;
-        while (fitted && toAdd > 0) {
-            ItemStack chunk = new ItemStack(Items.EMERALD, Math.min(64, toAdd));
-            int size = chunk.getCount();
-            if (!inv.add(chunk) || !chunk.isEmpty()) {
-                fitted = false;
-                break;
-            }
-            toAdd -= size;
-        }
-        if (!fitted) {
-            for (int i = 0; i < 36; i++) inv.setItem(i, snapshot[i]);
-            return false;
+        if (left != 0 || !addAll(inv, Items.EMERALD_BLOCK, blocks)) {
+            restore(inv, snapshot);
+            return 0;
         }
         inv.setChanged();
+        return blocks;
+    }
+
+    private static boolean addAll(Inventory inv, Item item, int count) {
+        int toAdd = count;
+        while (toAdd > 0) {
+            ItemStack chunk = new ItemStack(item, Math.min(item.getDefaultMaxStackSize(), toAdd));
+            int size = chunk.getCount();
+            if (!inv.add(chunk) || !chunk.isEmpty()) return false;
+            toAdd -= size;
+        }
         return true;
     }
 
-    private static int emeralds(ItemStack cost) {
-        return cost.is(Items.EMERALD) ? cost.getCount() : 0;
+    private static void restore(Inventory inv, ItemStack[] snapshot) {
+        for (int i = 0; i < 36; i++) inv.setItem(i, snapshot[i]);
     }
 }

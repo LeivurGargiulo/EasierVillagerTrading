@@ -34,6 +34,7 @@ public final class BulkTrade {
         final boolean drop;
         int tradesLeft;
         int boughtItems = 0;
+        boolean compressed;
         /** Result items taken but not dropped yet (always one item type). */
         ItemStack pending = ItemStack.EMPTY;
 
@@ -195,6 +196,24 @@ public final class BulkTrade {
             dropItem(player, job.pending);
             job.pending = ItemStack.EMPTY;
         }
+        compressPayout(player, job);
+    }
+
+    /** A bulk trade that pays out emeralds ends with the loose emeralds crafted back into blocks. */
+    private static void compressPayout(ServerPlayer player, Job job) {
+        if (!cc.cassian.trading.VillagerTrading.CONFIG.compressEmeraldBlocks || job.compressed || job.boughtItems <= 0) {
+            return;
+        }
+        job.compressed = true;
+        MerchantOffers offers = job.menu.getOffers();
+        if (offers == null || job.offerIndex >= offers.size() || !offers.get(job.offerIndex).getResult().is(net.minecraft.world.item.Items.EMERALD)) {
+            return;
+        }
+        if (player.containerMenu == job.menu) {
+            giveBackInputs(player, job.menu);
+        }
+        EmeraldBlocks.compressEmeralds(player);
+        job.menu.broadcastChanges();
     }
 
     /** Move whatever sits in the two payment slots back into the inventory. */
